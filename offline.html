@@ -1,0 +1,3597 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#ebe7de">
+  <meta name="description" content="Face to Face — an offline 180-degree dual-sided slate and bargaining calculator for restaurants, travel, and across-the-table chats.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Face to Face">
+  <meta property="og:description" content="Offline 180-degree dual-sided writing slate and bargaining calculator. Zero uploads, works flat on any table.">
+  <meta property="og:url" content="https://peterkuo.github.io/face-to-face/">
+  <meta property="og:image" content="https://peterkuo.github.io/face-to-face/icons/app-512.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Face to Face">
+  <title>Face to Face</title>
+  <meta name="robots" content="noindex">
+  <style>
+:root {
+  --bg: #ebe7de;
+  --surface: #faf8f3;
+  --surface-alt: #f3f0e8;
+  --hinge-bg: #e3ded2;
+  --ink: #17191b;
+  --ink-muted: #585c56;
+  --ink-faint: #8e918a;
+  --accent: #2c4f41;
+  --accent-ink: #faf8f3;
+  --line: #d4cec0;
+  --key-bg: #f0ece3;
+  --key-op-bg: #e3ded2;
+  --danger: #9e3226;
+  --shadow: 0 2px 18px rgba(23, 25, 27, 0.08);
+  --radius: 14px;
+  --tap-min: 44px;
+  --top-gap: 32px;
+  font: 100%/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  background: var(--bg);
+  color: var(--ink);
+  color-scheme: light;
+}
+
+:root[data-theme="dark"] {
+  --bg: #0c0e10;
+  --surface: #17191d;
+  --surface-alt: #1d2025;
+  --hinge-bg: #23272d;
+  --ink: #f6f3ec;
+  --ink-muted: #b0b4ae;
+  --ink-faint: #686d69;
+  --accent: #ece6d8;
+  --accent-ink: #141619;
+  --line: #343941;
+  --key-bg: #23272d;
+  --key-op-bg: #30353d;
+  --danger: #f08a7e;
+  --shadow: 0 4px 24px rgba(0, 0, 0, 0.42);
+  color-scheme: dark;
+}
+
+@supports (height: 1svh) {
+  :root {
+    --top-gap: clamp(24px, 3.8svh, 44px);
+  }
+}
+
+@media (max-height: 520px) {
+  :root {
+    --top-gap: 12px;
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html, body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100vh;
+  min-height: 100dvh;
+  background: var(--bg);
+  color: var(--ink);
+  overflow-x: hidden;
+}
+
+body {
+  padding:
+    calc(env(safe-area-inset-top, 0px) + var(--top-gap))
+    max(10px, env(safe-area-inset-right, 0px))
+    max(10px, env(safe-area-inset-bottom, 0px))
+    max(10px, env(safe-area-inset-left, 0px));
+  display: flex;
+  justify-content: center;
+  align-items: stretch;
+}
+
+.device {
+  width: min(100%, 42rem);
+  min-width: 0;
+  height: calc(100dvh - env(safe-area-inset-top, 0px) - var(--top-gap) - max(10px, env(safe-area-inset-bottom, 0px)));
+  min-height: 460px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  position: relative;
+}
+
+/* Header */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex: 0 0 auto;
+  min-height: 44px;
+}
+
+.brand-group {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 8px;
+  row-gap: 1px;
+  min-width: 0;
+}
+
+.brand-group strong {
+  font-size: 1rem;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  overflow-wrap: anywhere;
+  line-height: 1.2;
+}
+
+.meta-ver {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 5px;
+  font-size: 0.78rem;
+  line-height: 1.2;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+  cursor: text;
+}
+
+.meta-ver small {
+  font-size: inherit;
+  color: var(--ink-muted);
+}
+
+.meta-author {
+  color: var(--ink-faint);
+}
+
+.top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+button,
+select,
+#offline {
+  min-width: var(--tap-min);
+  min-height: var(--tap-min);
+  font: inherit;
+  border: 0;
+  border-radius: 11px;
+  background: var(--hinge-bg);
+  color: var(--ink);
+  padding: 6px 10px;
+  cursor: pointer;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+button:disabled {
+  opacity: 0.38;
+  cursor: default;
+}
+
+button:not(:disabled):active {
+  filter: brightness(0.91);
+}
+
+:focus-visible {
+  outline: 3px solid var(--accent);
+  outline-offset: 2px;
+}
+
+#language {
+  min-width: max(7.4rem, 112px);
+  max-width: none;
+  font-size: 0.88rem;
+  padding-inline: 8px;
+  white-space: nowrap;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+#help {
+  width: 44px;
+  height: 44px;
+  font-weight: 700;
+  font-size: 1.05rem;
+  background: var(--surface);
+  border: 1px solid var(--line);
+}
+
+/* Error Escape Hatch */
+.error-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  padding: 10px 12px;
+  border-radius: 12px;
+  background: var(--surface);
+  border: 1px solid var(--danger);
+  color: var(--danger);
+  font-size: 0.9rem;
+  flex: 0 0 auto;
+}
+
+.error-banner[hidden] {
+  display: none;
+}
+
+.error-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.error-actions button {
+  min-height: 36px;
+  padding: 4px 10px;
+  font-size: 0.85rem;
+}
+
+/* Main Dual-Sided Slate Shell */
+.slate-shell {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  border-radius: 20px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+  overflow: hidden;
+  transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.slate-shell.is-flipped {
+  transform: rotate(180deg);
+}
+
+.pane {
+  position: relative;
+  min-height: 0;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.pane-top {
+  flex: 1 1 42%;
+  background: var(--surface);
+}
+
+.pane-rotated {
+  width: 100%;
+  height: 100%;
+  transform: rotate(180deg);
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.pane-bottom {
+  flex: 1.24 1 58%;
+  background: var(--surface-alt);
+  display: flex;
+  flex-direction: column;
+}
+
+.mirror-layer {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 14px 18px;
+}
+
+.mirror-layer[hidden] {
+  display: none;
+}
+
+#mirrorCanvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+}
+
+.mirror-idle {
+  font-size: 1.05rem;
+  letter-spacing: 0.08em;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-faint);
+  opacity: 0.52;
+  pointer-events: none;
+  user-select: none;
+}
+
+.mirror-idle[hidden] {
+  display: none;
+}
+
+.mirror-type-layer {
+  padding: 16px 20px;
+}
+
+.mirror-text {
+  width: 100%;
+  max-height: 100%;
+  overflow: hidden;
+  text-align: center;
+  font-weight: 700;
+  line-height: 1.18;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  user-select: text;
+  transition: none !important;
+}
+
+.mirror-calc-layer {
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 16px 22px;
+  gap: 8px;
+}
+
+/* Center Physical Hinge Bar */
+.hinge {
+  flex: 0 0 auto;
+  min-height: 54px;
+  padding: 5px 8px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  background: var(--hinge-bg);
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+}
+
+.seg-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 12px;
+  background: rgba(128, 128, 120, 0.14);
+  min-width: 0;
+  flex: 0 1 auto;
+}
+
+.seg-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 40px;
+  min-width: 44px;
+  padding: 6px 10px;
+  border-radius: 10px;
+  font-size: 0.88rem;
+  font-weight: 600;
+  background: transparent;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.seg-btn[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
+}
+
+.hinge-actions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: 0 0 auto;
+}
+
+.icon-btn {
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  border-radius: 11px;
+}
+
+.icon-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+
+#themeToggle[aria-pressed="true"] {
+  background: var(--surface);
+  color: var(--ink);
+  border-color: var(--line);
+}
+
+.icon-btn svg[hidden] {
+  display: none;
+}
+
+.icon-clear {
+  color: var(--danger);
+}
+
+/* Bottom Views */
+.bottom-view {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.bottom-view[hidden] {
+  display: none;
+}
+
+/* Board Subbar */
+.subbar {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 8px 10px 6px;
+}
+
+.chip-group {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.chip-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  min-height: 40px;
+  min-width: 44px;
+  padding: 5px 11px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  border-radius: 10px;
+  background: var(--hinge-bg);
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.chip-btn[aria-pressed="true"] {
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.chip-undo {
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--ink);
+}
+
+.pad-wrap {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+}
+
+.pad-wrap[hidden] {
+  display: none;
+}
+
+#drawCanvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: none;
+  cursor: crosshair;
+}
+
+.pad-hint {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  text-align: center;
+  font-size: 0.94rem;
+  color: var(--ink-faint);
+  pointer-events: none;
+  user-select: none;
+}
+
+.pad-hint[hidden] {
+  display: none;
+}
+
+.type-wrap {
+  padding: 6px 14px 14px;
+}
+
+#typeInput {
+  width: 100%;
+  height: 100%;
+  border: 1px dashed var(--line);
+  border-radius: 14px;
+  background: var(--surface);
+  color: var(--ink);
+  font: inherit;
+  font-size: clamp(1.35rem, 5.2vmin, 2.1rem);
+  font-weight: 600;
+  line-height: 1.3;
+  text-align: center;
+  padding: 16px;
+  resize: none;
+  outline: none;
+}
+
+#typeInput::placeholder {
+  color: var(--ink-faint);
+  font-weight: 400;
+  font-size: 1rem;
+}
+
+#typeInput:focus {
+  border-style: solid;
+  border-color: var(--accent);
+}
+
+/* Calculator & Bargaining Mode */
+.bottom-calc {
+  padding: 8px 10px 10px;
+  gap: 6px;
+}
+
+.calc-readout {
+  flex: 0 0 auto;
+  min-height: 62px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-end;
+  padding: 2px 8px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  overflow: hidden;
+}
+
+.calc-expr {
+  min-height: 1.25em;
+  font-size: 0.9rem;
+  color: var(--ink-muted);
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 100%;
+}
+
+.calc-value {
+  font-size: clamp(1.9rem, 7vmin, 2.6rem);
+  font-weight: 700;
+  line-height: 1.1;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  user-select: text;
+}
+
+.mirror-value {
+  font-size: clamp(2.8rem, 15vmin, 5.6rem);
+  letter-spacing: -0.02em;
+}
+
+.bargain-row {
+  flex: 0 0 auto;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.pill-btn {
+  min-height: 44px;
+  min-width: 0;
+  padding: 6px 4px;
+  border-radius: 11px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  color: var(--accent);
+  font-size: 0.92rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+
+.keypad {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-rows: repeat(5, minmax(44px, 1fr));
+  gap: 6px;
+}
+
+.key {
+  min-height: 44px;
+  min-width: 0;
+  padding: 4px;
+  border-radius: 12px;
+  background: var(--key-bg);
+  border: 1px solid var(--line);
+  color: var(--ink);
+  font-size: clamp(1.2rem, 3.8vmin, 1.5rem);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.key-op {
+  background: var(--key-op-bg);
+  font-weight: 700;
+}
+
+.key-zero {
+  grid-column: span 2;
+}
+
+.key-eq {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+  font-weight: 700;
+}
+
+/* Non-shifting Toast */
+.toast {
+  position: fixed;
+  left: 50%;
+  top: calc(env(safe-area-inset-top, 0px) + var(--top-gap) + 52px);
+  transform: translateX(-50%);
+  padding: 7px 16px;
+  border-radius: 999px;
+  background: var(--ink);
+  color: var(--surface);
+  font-size: 0.86rem;
+  font-weight: 600;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+  pointer-events: none;
+  z-index: 40;
+  white-space: nowrap;
+}
+
+.toast[hidden] {
+  display: none;
+}
+
+/* Help Dialog */
+dialog {
+  color: var(--ink);
+  width: min(94vw, 30rem);
+  max-height: 86dvh;
+  overflow: auto;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--surface);
+  padding: 20px;
+  box-shadow: var(--shadow);
+}
+
+dialog::backdrop {
+  background: rgba(15, 18, 20, 0.48);
+}
+
+.dialog-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+h2 {
+  margin: 0;
+  font-size: 1.25rem;
+}
+
+h3 {
+  margin: 1.1rem 0 0.35rem;
+  font-size: 0.98rem;
+}
+
+p {
+  margin: 0.25rem 0 0.55rem;
+  line-height: 1.55;
+}
+
+.share-btn {
+  width: 100%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+
+.help-prefs {
+  border-block: 1px solid var(--line);
+  padding-block: 10px;
+  margin-block: 6px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.help-prefs h3 {
+  margin: 0;
+}
+
+.pref-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.92rem;
+}
+
+.pref-row[hidden] {
+  display: none;
+}
+
+.pref-seg {
+  display: inline-flex;
+  gap: 4px;
+}
+
+.pref-btn {
+  min-height: 40px;
+  padding: 6px 10px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  background: var(--hinge-bg);
+  color: var(--ink-muted);
+  border: 1px solid transparent;
+}
+
+.pref-btn[aria-pressed="true"] {
+  background: var(--surface-alt);
+  color: var(--ink);
+  border-color: var(--accent);
+}
+
+.help-guide p {
+  font-size: 0.94rem;
+}
+
+#offline {
+  display: block;
+  margin-top: 1rem;
+  text-align: center;
+  text-decoration: none;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+#update[hidden] {
+  display: none;
+}
+
+#update {
+  max-width: 100%;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--hinge-bg);
+  overflow-wrap: anywhere;
+  margin-top: 0.8rem;
+}
+
+#update:disabled {
+  opacity: 0.6;
+}
+
+#updateStatus:not(:empty) {
+  display: block;
+  margin-block: 6px;
+  font-size: 0.92rem;
+}
+
+#versions {
+  margin-block: 1rem;
+  border-block: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+#versions summary {
+  display: list-item;
+  margin: 0;
+  padding-block: 12px;
+  min-height: 46px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+#versions[open] {
+  padding-bottom: 10px;
+}
+
+#versions p {
+  margin: 6px 0 12px;
+  font-size: 0.92rem;
+}
+
+.current-version {
+  font-weight: 600;
+}
+
+#pastVersions {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+}
+
+#pastVersions li {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+  flex-wrap: wrap;
+}
+
+#pastVersions div {
+  flex: 1 0 6rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+#pastVersions time {
+  display: block;
+  font-weight: 400;
+  font-size: 0.85rem;
+  color: var(--ink-muted);
+}
+
+#pastVersions a,
+#allVersions {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font: inherit;
+  color: var(--ink);
+  background: var(--hinge-bg);
+  text-decoration: none;
+  padding: 8px 12px;
+  border-radius: 12px;
+  min-width: 48px;
+  min-height: 44px;
+  text-align: center;
+  touch-action: manipulation;
+}
+
+#pastVersions span {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  flex: 2 0 max-content;
+  max-width: 100%;
+}
+
+#pastVersions a {
+  flex: 1 0 auto;
+  min-width: 4rem;
+}
+
+#allVersions {
+  width: 100%;
+  margin-top: 4px;
+}
+
+#versions [hidden] {
+  display: none;
+}
+
+footer {
+  border-top: 1px solid var(--line);
+  margin-top: 1.4rem;
+  padding-top: 1rem;
+  font-size: 0.9rem;
+}
+
+.footer-links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 0.15rem;
+}
+
+.footer-links a {
+  min-height: 44px;
+  display: inline-flex;
+  align-items: center;
+  color: var(--accent);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+summary {
+  color: var(--accent);
+}
+
+pre {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* Compact mobile landscape adaptation */
+@media (max-height: 520px) {
+  .device {
+    height: auto;
+    min-height: calc(100dvh - env(safe-area-inset-top, 0px) - var(--top-gap) - 10px);
+  }
+  .slate-shell {
+    min-height: 360px;
+    flex-direction: row;
+  }
+  .pane-top {
+    flex: 1 1 42%;
+  }
+  .hinge {
+    flex-direction: column;
+    justify-content: center;
+    padding: 6px;
+    border-top: 0;
+    border-bottom: 0;
+    border-left: 1px solid var(--line);
+    border-right: 1px solid var(--line);
+    min-height: 0;
+  }
+  .seg-group {
+    flex-direction: column;
+  }
+  .hinge-actions {
+    flex-direction: column;
+  }
+  .pane-bottom {
+    flex: 1.35 1 58%;
+  }
+  .bottom-calc {
+    padding: 6px;
+    gap: 4px;
+  }
+  .calc-readout {
+    min-height: 48px;
+  }
+  .keypad {
+    grid-template-rows: repeat(5, minmax(36px, 1fr));
+    gap: 4px;
+  }
+  .key,
+  .pill-btn {
+    min-height: 36px;
+    font-size: 0.95rem;
+  }
+}
+
+/* Narrow phone adjustments */
+@media (max-width: 390px) {
+  .hinge {
+    padding: 5px 6px;
+    gap: 4px;
+  }
+  .seg-btn {
+    padding: 6px 8px;
+    font-size: 0.84rem;
+    gap: 4px;
+  }
+  .icon-btn {
+    width: 42px;
+    height: 42px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}
+</style>
+</head>
+<body>
+  <main class="device">
+    <header class="topbar">
+      <div class="brand-group">
+        <strong id="appTitle" data-text="appTitle">Face to Face</strong>
+        <span class="meta-ver" dir="ltr"><small id="version">v001 · Beta</small> <span class="meta-author">by TaiOne</span></span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div id="errorBanner" class="error-banner" role="alert" hidden>
+      <span id="errorText" data-text="errorNotice">Something went wrong.</span>
+      <div class="error-actions">
+        <button id="errorReload" type="button" data-text="errorReload">Reload</button>
+        <button id="errorReset" type="button" data-text="errorReset">Reset</button>
+      </div>
+    </div>
+
+    <div id="slateShell" class="slate-shell" data-mode="board" data-board="write">
+      <!-- Top half: rotated 180° to face the person across the table -->
+      <section class="pane pane-top" aria-label="Facing view">
+        <div class="pane-rotated">
+          <div id="topWriteView" class="mirror-layer">
+            <canvas id="mirrorCanvas" aria-hidden="true"></canvas>
+            <span id="mirrorWriteHint" class="mirror-idle" aria-hidden="true">180°</span>
+          </div>
+          <div id="topTypeView" class="mirror-layer mirror-type-layer" hidden>
+            <div id="mirrorText" class="mirror-text" aria-live="polite"></div>
+          </div>
+          <div id="topCalcView" class="mirror-layer mirror-calc-layer" hidden>
+            <div id="mirrorCalcExpr" class="calc-expr" dir="ltr"></div>
+            <output id="mirrorCalcValue" class="calc-value mirror-value" dir="ltr">0</output>
+          </div>
+        </div>
+      </section>
+
+      <!-- Center physical hinge bar -->
+      <div class="hinge" role="toolbar" aria-label="Slate controls">
+        <div class="seg-group" role="group" aria-label="Mode">
+          <button id="modeBoard" type="button" class="seg-btn" aria-pressed="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9"></path>
+              <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"></path>
+            </svg>
+            <span data-text="modeBoard">Slate</span>
+          </button>
+          <button id="modeCalc" type="button" class="seg-btn" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="3" width="16" height="18" rx="3"></rect>
+              <path d="M8 7h8"></path>
+              <path d="M8 12h2M14 12h2M8 16h2M14 16h2"></path>
+            </svg>
+            <span data-text="modeCalc">Calc</span>
+          </button>
+        </div>
+        <div class="hinge-actions">
+          <button id="themeToggle" type="button" class="icon-btn" aria-pressed="false" aria-label="Switch theme">
+            <svg id="themeIconMoon" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"></path>
+            </svg>
+            <svg id="themeIconSun" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" hidden>
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+          </button>
+          <button id="flipToggle" type="button" class="icon-btn" aria-pressed="false" aria-label="Flip sides">
+            <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M7 10V4l-3 3"></path>
+              <path d="M7 4l3 3"></path>
+              <path d="M17 14v6l-3-3"></path>
+              <path d="M17 20l3-3"></path>
+              <path d="M3 12h18"></path>
+            </svg>
+          </button>
+          <button id="clearBtn" type="button" class="icon-btn icon-clear" aria-label="Clear">
+            <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 6h18"></path>
+              <path d="M8 6V4h8v2"></path>
+              <path d="M6 6l1 14h10l1-14"></path>
+              <path d="M10 11v5M14 11v5"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom half: your interactive area -->
+      <section class="pane pane-bottom" aria-label="Your input">
+        <!-- Board Mode -->
+        <div id="bottomBoardView" class="bottom-view bottom-board">
+          <div class="subbar">
+            <div class="chip-group" role="group" aria-label="Input method">
+              <button id="subWrite" type="button" class="chip-btn" aria-pressed="true">
+                <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path>
+                </svg>
+                <span data-text="subWrite">Draw</span>
+              </button>
+              <button id="subType" type="button" class="chip-btn" aria-pressed="false">
+                <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 7V4h16v3"></path>
+                  <path d="M9 20h6"></path>
+                  <path d="M12 4v16"></path>
+                </svg>
+                <span data-text="subType">Type</span>
+              </button>
+            </div>
+            <button id="undoBtn" type="button" class="chip-btn chip-undo" disabled>
+              <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 14L4 9l5-5"></path>
+                <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+              </svg>
+              <span data-text="undo">Undo</span>
+            </button>
+          </div>
+          <div id="drawWrap" class="pad-wrap">
+            <canvas id="drawCanvas" aria-label="Drawing pad"></canvas>
+            <span id="drawHint" class="pad-hint" data-text="drawHint">Write here — mirrors 180° above</span>
+          </div>
+          <div id="typeWrap" class="pad-wrap type-wrap" hidden>
+            <textarea id="typeInput" rows="3" maxlength="2000" aria-label="Type message" placeholder="Type a short note or price…"></textarea>
+          </div>
+        </div>
+
+        <!-- Calculator / Bargaining Mode -->
+        <div id="bottomCalcView" class="bottom-view bottom-calc" hidden>
+          <div class="calc-readout">
+            <div id="calcExpr" class="calc-expr" dir="ltr"></div>
+            <output id="calcValue" class="calc-value" dir="ltr">0</output>
+          </div>
+          <div class="bargain-row" dir="ltr" role="group" aria-label="Quick discounts">
+            <button id="disc10" type="button" class="pill-btn">−10%</button>
+            <button id="disc20" type="button" class="pill-btn">−20%</button>
+            <button id="disc30" type="button" class="pill-btn">−30%</button>
+            <button id="halfBtn" type="button" class="pill-btn">÷2</button>
+          </div>
+          <div class="keypad" dir="ltr">
+            <button id="kClear" type="button" class="key key-op">AC</button>
+            <button id="kBack" type="button" class="key key-op" aria-label="Backspace">⌫</button>
+            <button id="kPercent" type="button" class="key key-op">%</button>
+            <button id="kDiv" type="button" class="key key-op">÷</button>
+
+            <button id="k7" type="button" class="key">7</button>
+            <button id="k8" type="button" class="key">8</button>
+            <button id="k9" type="button" class="key">9</button>
+            <button id="kMul" type="button" class="key key-op">×</button>
+
+            <button id="k4" type="button" class="key">4</button>
+            <button id="k5" type="button" class="key">5</button>
+            <button id="k6" type="button" class="key">6</button>
+            <button id="kSub" type="button" class="key key-op">−</button>
+
+            <button id="k1" type="button" class="key">1</button>
+            <button id="k2" type="button" class="key">2</button>
+            <button id="k3" type="button" class="key">3</button>
+            <button id="kAdd" type="button" class="key key-op">+</button>
+
+            <button id="k0" type="button" class="key key-zero">0</button>
+            <button id="kDot" type="button" class="key">.</button>
+            <button id="kEq" type="button" class="key key-eq">=</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="shareApp" type="button" class="share-btn">
+      <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"></path>
+        <polyline points="16 6 12 2 8 6"></polyline>
+        <line x1="12" y1="2" x2="12" y2="15"></line>
+      </svg>
+      <span data-text="shareApp">Share link</span>
+    </button>
+
+    <section class="help-prefs" aria-labelledby="prefsHeading">
+      <h3 id="prefsHeading" data-text="prefsTitle">Preferences</h3>
+      <div class="pref-row">
+        <span data-text="themeLabel">Slate finish</span>
+        <div class="pref-seg">
+          <button id="prefThemeLight" type="button" class="pref-btn" aria-pressed="true" data-text="themeLight">Warm stone</button>
+          <button id="prefThemeDark" type="button" class="pref-btn" aria-pressed="false" data-text="themeDark">Dark slate</button>
+        </div>
+      </div>
+      <div class="pref-row">
+        <span data-text="strokeLabel">Pen weight</span>
+        <div class="pref-seg">
+          <button id="strokeThin" type="button" class="pref-btn" aria-pressed="false" data-text="strokeThin">Fine</button>
+          <button id="strokeMed" type="button" class="pref-btn" aria-pressed="true" data-text="strokeMed">Medium</button>
+          <button id="strokeBold" type="button" class="pref-btn" aria-pressed="false" data-text="strokeBold">Bold</button>
+        </div>
+      </div>
+      <div id="wakeRow" class="pref-row" hidden>
+        <span data-text="wakeLabel">Keep screen awake</span>
+        <button id="prefWakeLock" type="button" class="pref-btn" aria-pressed="false" data-text="off">Off</button>
+      </div>
+    </section>
+
+    <section class="help-guide" aria-labelledby="guideHeading">
+      <h3 id="guideHeading" data-text="guideTitle">How to use</h3>
+      <div id="guideBody"></div>
+    </section>
+
+    <p data-text="fixedVersion"></p>
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=face-to-face&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <details dir="ltr" lang="en"><summary>© 2026 TaiOne · MIT License</summary><pre>MIT License
+
+Copyright (c) 2026 TaiOne
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</pre></details>
+      </div>
+    </footer>
+  </dialog>
+<script>
+const RELEASE = 'v001';
+</script>
+<script>
+'use strict';
+
+const messages = {
+  "en": {
+    "name": "English",
+    "appTitle": "Face to Face",
+    "language": "Language",
+    "auto": "Automatic",
+    "help": "Help",
+    "close": "Close",
+    "modeBoard": "Slate",
+    "modeCalc": "Calc",
+    "subWrite": "Draw",
+    "subType": "Type",
+    "undo": "Undo",
+    "clear": "Clear",
+    "drawHint": "Write here — mirrors 180° above",
+    "typePlaceholder": "Type a short note or price…",
+    "themeSwitch": "Switch theme",
+    "flipSides": "Flip sides",
+    "shareApp": "Share link",
+    "copied": "Link copied",
+    "shareFailed": "Could not copy link",
+    "cleared": "Cleared",
+    "prefsTitle": "Preferences",
+    "themeLabel": "Slate finish",
+    "themeLight": "Warm stone",
+    "themeDark": "Dark slate",
+    "strokeLabel": "Pen weight",
+    "strokeThin": "Fine",
+    "strokeMed": "Medium",
+    "strokeBold": "Bold",
+    "wakeLabel": "Keep screen awake",
+    "on": "On",
+    "off": "Off",
+    "guideTitle": "How to use",
+    "guideP1": "Lay your phone **flat on the table**. Write or type on the lower half and the top half mirrors **180°** live for the person across from you.",
+    "guideP2": "Switch to **Calc** for bargaining or splitting bills. Use **−10%**, **−20%**, **−30%**, or **÷2** to show the new figure immediately.",
+    "guideP3": "Tap **Flip** on the center hinge to let the other person take a turn. Toggle **Warm stone / Dark slate** for bright or dim rooms.",
+    "guideP4": "Everything stays on your device — **zero uploads**, works fully offline. Tap **Clear** to reset, or **Undo** in Slate mode to recover.",
+    "errorNotice": "Something went wrong.",
+    "errorReload": "Reload",
+    "errorReset": "Reset",
+    "facingView": "Facing view",
+    "yourInput": "Your input",
+    "slateControls": "Slate controls",
+    "modeGroup": "Mode",
+    "inputMethod": "Input method",
+    "drawingPad": "Drawing pad",
+    "typeMessage": "Type message",
+    "quickDiscounts": "Quick discounts",
+    "backspace": "Backspace",
+    "pastTitle": "Version history",
+    "pastCurrent": "Current version",
+    "pastHint": "Open a fixed version in a new tab with separate settings, or download its HTML file. Your current app stays unchanged.",
+    "openPast": "Open",
+    "savePast": "Download",
+    "pastAll": "Show all versions",
+    "pastLoading": "Loading…",
+    "pastEmpty": "No earlier versions available.",
+    "pastUnavailable": "Connect to the internet and reopen version history to retry.",
+    "installApple": "In Safari, tap Share → Add to Home Screen → Add.",
+    "installAndroid": "In Chrome, open the ⋮ menu and choose Install or Add to Home screen. Follow the prompts.",
+    "download": "Download offline HTML",
+    "browserUpdates": "Your browser checks for updates when you open this page.",
+    "updates": "To update this installed app, select “Check for updates and install”. The new version takes effect next time you open it.",
+    "downloadHelp": "Save the current version as an offline HTML file. This does not update the installed app. Download again for a newer version.",
+    "fixedVersion": "The HTML file never updates itself, even online. Download it again for a newer version.",
+    "checkUpdate": "Check for updates and install",
+    "checking": "Checking…",
+    "latest": "Already up to date.",
+    "updated": "Update saved. It will apply next time you open the app.",
+    "updateFailed": "Update failed. Try again when online.",
+    "author": "TaiOne sounds like Taiwan. If these little tools make your day a bit easier, I hope they’ll bring Taiwan a little closer to your heart.",
+    "moreApps": "More apps by TaiOne ↗",
+    "feedback": "Report issue / suggestion / wish"
+  },
+  "zh-TW": {
+    "name": "繁體中文",
+    "appTitle": "雙面溝通石板",
+    "language": "語言",
+    "auto": "自動偵測",
+    "help": "使用說明",
+    "close": "關閉",
+    "modeBoard": "石板",
+    "modeCalc": "計算機",
+    "subWrite": "手寫",
+    "subType": "打字",
+    "undo": "復原",
+    "clear": "清除",
+    "drawHint": "在此手寫，上方即時 180° 顯示",
+    "typePlaceholder": "輸入短句或金額…",
+    "themeSwitch": "切換石板配色",
+    "flipSides": "上下翻轉",
+    "shareApp": "分享連結",
+    "copied": "已複製連結",
+    "shareFailed": "無法複製連結",
+    "cleared": "已清除",
+    "prefsTitle": "偏好設定",
+    "themeLabel": "石板配色",
+    "themeLight": "暖白石板",
+    "themeDark": "深色石板",
+    "strokeLabel": "筆畫粗細",
+    "strokeThin": "細",
+    "strokeMed": "中",
+    "strokeBold": "粗",
+    "wakeLabel": "保持螢幕常亮",
+    "on": "開啟",
+    "off": "關閉",
+    "guideTitle": "使用方式",
+    "guideP1": "將手機**平放桌面**，在下半部手寫或打字，上半部會即時旋轉 **180°** 放大給對面的人閱讀。",
+    "guideP2": "切換到 **計算機** 即可面對面議價或分帳。點擊 **−10%**、**−20%**、**−30%** 或 **÷2** 可立刻顯示折後數字。",
+    "guideP3": "點擊中央的 **上下翻轉** 按鈕，就能直接交換方向讓對方回覆。支援 **暖白石板／深色石板** 高對比切換。",
+    "guideP4": "所有筆跡與數字皆留在你的裝置本機，**零上傳**、斷網完整可用。石板模式可按 **復原** 救回上一筆或誤按清除的內容。",
+    "errorNotice": "發生未預期的錯誤。",
+    "errorReload": "重新載入",
+    "errorReset": "重設設定",
+    "facingView": "對面檢視區",
+    "yourInput": "你的操作區",
+    "slateControls": "石板控制列",
+    "modeGroup": "模式",
+    "inputMethod": "輸入方式",
+    "drawingPad": "手寫區",
+    "typeMessage": "輸入文字",
+    "quickDiscounts": "快速折扣",
+    "backspace": "退格",
+    "pastTitle": "歷史版本",
+    "pastCurrent": "目前版本",
+    "pastHint": "開啟舊版會另開分頁，版本固定、設定分開保存，不影響目前版本。也可下載單檔 HTML。",
+    "openPast": "開啟",
+    "savePast": "下載",
+    "pastAll": "顯示全部版本",
+    "pastLoading": "載入中…",
+    "pastEmpty": "目前沒有可用的舊版。",
+    "pastUnavailable": "無法載入。請確認網路連線後重新展開歷史版本。",
+    "installApple": "在 Safari 點「分享」→「加入主畫面」→「加入」。",
+    "installAndroid": "在 Chrome 點「⋮」，選擇「安裝」或「加到主畫面」，再依畫面提示操作。",
+    "download": "下載離線版 HTML",
+    "browserUpdates": "連網開啟或重新載入時，瀏覽器會自動檢查並套用新版。",
+    "updates": "主畫面版只在你按「檢查更新並安裝」時更新，下次開啟時生效。",
+    "downloadHelp": "另存目前版本為離線 HTML。下載不會更新主畫面版。要用新版，請更新後再下載。",
+    "fixedVersion": "離線 HTML 即使連網也不會自動更新。想用新版時，請重新下載。",
+    "checkUpdate": "檢查更新並安裝",
+    "checking": "檢查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下載，下次開啟時生效。",
+    "updateFailed": "更新失敗，請確認連線後再試。",
+    "author": "TaiOne，諧音「臺灣」。希望你喜歡這些小工具，也因此多喜歡臺灣一點。",
+    "moreApps": "查看 TaiOne 的其他應用程式 ↗",
+    "feedback": "回報問題／建議／敲碗"
+  },
+  "zh-CN": {
+    "name": "简体中文",
+    "appTitle": "双面沟通石板",
+    "language": "语言",
+    "auto": "自动检测",
+    "help": "使用说明",
+    "close": "关闭",
+    "modeBoard": "石板",
+    "modeCalc": "计算器",
+    "subWrite": "手写",
+    "subType": "打字",
+    "undo": "撤销",
+    "clear": "清除",
+    "drawHint": "在此手写，上方实时 180° 显示",
+    "typePlaceholder": "输入短句或金额…",
+    "themeSwitch": "切换石板配色",
+    "flipSides": "上下翻转",
+    "shareApp": "分享链接",
+    "copied": "已复制链接",
+    "shareFailed": "无法复制链接",
+    "cleared": "已清除",
+    "prefsTitle": "偏好设置",
+    "themeLabel": "石板配色",
+    "themeLight": "暖白石板",
+    "themeDark": "深色石板",
+    "strokeLabel": "笔画粗细",
+    "strokeThin": "细",
+    "strokeMed": "中",
+    "strokeBold": "粗",
+    "wakeLabel": "保持屏幕常亮",
+    "on": "开启",
+    "off": "关闭",
+    "guideTitle": "使用方式",
+    "guideP1": "将手机**平放桌面**，在下半部手写或打字，上半部会实时旋转 **180°** 放大给对面的人看。",
+    "guideP2": "切换到 **计算器** 即可面对面议价或分账。点击 **−10%**、**−20%**、**−30%** 或 **÷2** 可立刻显示折后数字。",
+    "guideP3": "点击中央的 **上下翻转** 按钮即可交换方向让对方回复。支持 **暖白石板／深色石板** 高对比切换。",
+    "guideP4": "所有笔迹与数字均留在本地，**零上传**、断网可用。石板模式可点 **撤销** 恢复上一笔或误删内容。",
+    "errorNotice": "发生意外错误。",
+    "errorReload": "重新加载",
+    "errorReset": "重置设置",
+    "facingView": "对面视图",
+    "yourInput": "你的操作区",
+    "slateControls": "石板控制栏",
+    "modeGroup": "模式",
+    "inputMethod": "输入方式",
+    "drawingPad": "手写区",
+    "typeMessage": "输入文字",
+    "quickDiscounts": "快速折扣",
+    "backspace": "退格",
+    "pastTitle": "历史版本",
+    "pastCurrent": "当前版本",
+    "pastHint": "旧版会在新标签页中打开，版本固定，设置单独保存，不影响当前版本。也可下载单个 HTML 文件。",
+    "openPast": "打开",
+    "savePast": "下载",
+    "pastAll": "显示全部版本",
+    "pastLoading": "正在加载…",
+    "pastEmpty": "暂无可用的旧版。",
+    "pastUnavailable": "加载失败。请联网后重新展开历史版本。",
+    "installApple": "在 Safari 中点“分享”→“添加到主屏幕”→“添加”。",
+    "installAndroid": "在 Chrome 中点按“⋮”，选择“安装”或“添加到主屏幕”，再按提示操作。",
+    "download": "下载离线版 HTML",
+    "browserUpdates": "浏览器每次打开时自动检查并更新。",
+    "updates": "主屏幕版仅在你点击“检查更新并安装”时更新，下次打开时生效。",
+    "downloadHelp": "将当前版本另存为离线 HTML。下载不会更新已安装的应用。更新后请重新下载。",
+    "fixedVersion": "离线 HTML 即使联网也不会自动更新。想用新版时，请重新下载。",
+    "checkUpdate": "检查更新并安装",
+    "checking": "检查中…",
+    "latest": "已是最新版。",
+    "updated": "新版已下载，下次打开时生效。",
+    "updateFailed": "更新失败，请检查网络后重试。",
+    "author": "TaiOne，谐音“台湾”。希望你喜欢这些小工具，也因此多喜欢台湾一点。",
+    "moreApps": "查看 TaiOne 的其他应用 ↗",
+    "feedback": "反馈问题／建议／许愿"
+  },
+  "ja": {
+    "name": "日本語",
+    "appTitle": "対面ボード",
+    "language": "言語",
+    "auto": "自動",
+    "help": "使い方",
+    "close": "閉じる",
+    "modeBoard": "ボード",
+    "modeCalc": "電卓",
+    "subWrite": "手書き",
+    "subType": "入力",
+    "undo": "戻す",
+    "clear": "消去",
+    "drawHint": "ここに書くと上に 180° 反転表示",
+    "typePlaceholder": "メモや金額を入力…",
+    "themeSwitch": "配色を切替",
+    "flipSides": "上下反転",
+    "shareApp": "リンクを共有",
+    "copied": "コピーしました",
+    "shareFailed": "コピーできませんでした",
+    "cleared": "消去しました",
+    "prefsTitle": "設定",
+    "themeLabel": "ボード配色",
+    "themeLight": "ウォーム白",
+    "themeDark": "ダーク",
+    "strokeLabel": "ペンの太さ",
+    "strokeThin": "細",
+    "strokeMed": "中",
+    "strokeBold": "太",
+    "wakeLabel": "画面を点灯し続ける",
+    "on": "オン",
+    "off": "オフ",
+    "guideTitle": "使い方",
+    "guideP1": "スマホを**机に平らに置いて**下に書いたり入力すると、上に **180°** 回転して大きく表示されます。",
+    "guideP2": "**電卓**モードで価格交渉や割り勘がスムーズに。**−10%**、**−20%**、**−30%**、**÷2** で即座に計算できます。",
+    "guideP3": "中央の**上下反転**で相手がそのまま入力できます。明るい場所・暗い場所に合わせて配色を切替可能です。",
+    "guideP4": "データはすべて端末内に保存され、**送信ゼロ**・オフラインで動作します。ボードでは**戻す**で復元できます。",
+    "errorNotice": "エラーが発生しました。",
+    "errorReload": "再読み込み",
+    "errorReset": "設定を初期化",
+    "facingView": "相手側の表示",
+    "yourInput": "自分の操作エリア",
+    "slateControls": "操作バー",
+    "modeGroup": "モード",
+    "inputMethod": "入力方法",
+    "drawingPad": "手書きエリア",
+    "typeMessage": "テキスト入力",
+    "quickDiscounts": "クイック割引",
+    "backspace": "削除",
+    "pastTitle": "バージョン履歴",
+    "pastCurrent": "現在のバージョン",
+    "pastHint": "旧版は別のタブで開きます。自動更新はなく、設定は別に保存されます。HTML ファイルもダウンロードできます。",
+    "openPast": "開く",
+    "savePast": "ダウンロード",
+    "pastAll": "すべてのバージョンを表示",
+    "pastLoading": "読み込み中…",
+    "pastEmpty": "利用できる旧版はありません。",
+    "pastUnavailable": "接続を確認して履歴を開き直してください。",
+    "installApple": "Safari で「共有」→「ホーム画面に追加」→「追加」。",
+    "installAndroid": "Chrome で「⋮」をタップし、「インストール」または「ホーム画面に追加」を選びます。",
+    "download": "オフライン版 HTML を保存",
+    "browserUpdates": "ブラウザでは開くたびに更新を確認します。",
+    "updates": "インストール版は「更新を確認してインストール」を押したときだけ更新され、次回起動時に反映されます。",
+    "downloadHelp": "現在の版をオフライン用 HTML として保存します。インストール版は更新されません。",
+    "fixedVersion": "HTML ファイルはオンラインでも自動更新されません。新版は再度ダウンロードしてください。",
+    "checkUpdate": "更新を確認してインストール",
+    "checking": "確認中…",
+    "latest": "最新のバージョンです。",
+    "updated": "次回起動時に新しいバージョンが適用されます。",
+    "updateFailed": "更新できませんでした。接続を確認して再試行してください。",
+    "author": "TaiOne は「台湾」と響きが似ています。この小さなツールを気に入って、台湾のことも少し好きになってくれたらうれしいです。",
+    "moreApps": "TaiOne の他のアプリ ↗",
+    "feedback": "不具合報告・ご提案・リクエスト"
+  },
+  "ko": {
+    "name": "한국어",
+    "appTitle": "대면 보드",
+    "language": "언어",
+    "auto": "자동",
+    "help": "도움말",
+    "close": "닫기",
+    "modeBoard": "보드",
+    "modeCalc": "계산기",
+    "subWrite": "손글씨",
+    "subType": "입력",
+    "undo": "실행 취소",
+    "clear": "지우기",
+    "drawHint": "여기에 쓰면 위쪽에 180° 표시됩니다",
+    "typePlaceholder": "짧은 메모나 금액 입력…",
+    "themeSwitch": "테마 전환",
+    "flipSides": "위아래 반전",
+    "shareApp": "링크 공유",
+    "copied": "링크가 복사됨",
+    "shareFailed": "복사할 수 없음",
+    "cleared": "지워짐",
+    "prefsTitle": "설정",
+    "themeLabel": "보드 색상",
+    "themeLight": "웜 화이트",
+    "themeDark": "다크 슬레이트",
+    "strokeLabel": "펜 굵기",
+    "strokeThin": "얇게",
+    "strokeMed": "중간",
+    "strokeBold": "굵게",
+    "wakeLabel": "화면 꺼짐 방지",
+    "on": "켜짐",
+    "off": "꺼짐",
+    "guideTitle": "사용 방법",
+    "guideP1": "휴대폰을 **테이블에 평평하게** 놓고 아래쪽에 쓰면 위쪽이 **180°** 회전되어 상대방에게 크게 보입니다.",
+    "guideP2": "**계산기** 모드에서 **−10%**, **−20%**, **−30%**, **÷2** 버튼으로 할인 금액이나 더치페이를 바로 보여주세요.",
+    "guideP3": "가운데 **위아래 반전**으로 방향을 바꿔 상대방이 직접 답할 수 있습니다.",
+    "guideP4": "모든 내용은 기기에만 저장되며 **업로드 없음**, 오프라인에서도 작동합니다. 보드에서 **실행 취소**로 복구하세요.",
+    "errorNotice": "오류가 발생했습니다.",
+    "errorReload": "새로고침",
+    "errorReset": "설정 초기화",
+    "facingView": "상대방 화면",
+    "yourInput": "내 입력 영역",
+    "slateControls": "보드 제어",
+    "modeGroup": "모드",
+    "inputMethod": "입력 방식",
+    "drawingPad": "손글씨 영역",
+    "typeMessage": "메시지 입력",
+    "quickDiscounts": "빠른 할인",
+    "backspace": "지우기",
+    "pastTitle": "버전 기록",
+    "pastCurrent": "현재 버전",
+    "pastHint": "이전 버전은 새 탭에서 열리며 설정은 별도로 저장됩니다. HTML 파일도 받을 수 있습니다.",
+    "openPast": "열기",
+    "savePast": "다운로드",
+    "pastAll": "모든 버전 표시",
+    "pastLoading": "불러오는 중…",
+    "pastEmpty": "사용 가능한 이전 버전이 없습니다.",
+    "pastUnavailable": "인터넷 연결을 확인하고 버전 기록을 다시 여세요.",
+    "installApple": "Safari에서 공유 → 홈 화면에 추가 → 추가를 탭하세요.",
+    "installAndroid": "Chrome에서 ⋮ 메뉴를 열고 설치 또는 홈 화면에 추가를 선택하세요.",
+    "download": "오프라인 HTML 다운로드",
+    "browserUpdates": "브라우저에서는 열 때마다 업데이트를 확인합니다.",
+    "updates": "설치된 앱은 ‘업데이트 확인 및 설치’를 누를 때만 업데이트됩니다.",
+    "downloadHelp": "현재 버전을 오프라인 HTML로 저장합니다. 설치된 앱은 업데이트되지 않습니다.",
+    "fixedVersion": "HTML 파일은 온라인에서도 자동으로 업데이트되지 않습니다. 새 버전은 다시 다운로드하세요.",
+    "checkUpdate": "업데이트 확인 및 설치",
+    "checking": "확인 중…",
+    "latest": "최신 버전입니다.",
+    "updated": "새 버전은 다음에 열 때 적용됩니다.",
+    "updateFailed": "업데이트에 실패했습니다.",
+    "author": "TaiOne은 대만의 영어 이름인 Taiwan과 발음이 비슷해요. 이 작은 도구들이 마음에 드셨다면 대만도 조금 더 좋아해 주시면 좋겠어요.",
+    "moreApps": "TaiOne의 다른 앱 보기 ↗",
+    "feedback": "문제 신고 / 제안 / 새 앱 요청"
+  },
+  "es": {
+    "name": "Español",
+    "appTitle": "Pizarra doble cara",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ayuda",
+    "close": "Cerrar",
+    "modeBoard": "Pizarra",
+    "modeCalc": "Calc",
+    "subWrite": "Dibujar",
+    "subType": "Texto",
+    "undo": "Deshacer",
+    "clear": "Borrar",
+    "drawHint": "Escribe aquí — se refleja 180° arriba",
+    "typePlaceholder": "Escribe una nota o precio…",
+    "themeSwitch": "Cambiar tema",
+    "flipSides": "Invertir lados",
+    "shareApp": "Compartir enlace",
+    "copied": "Enlace copiado",
+    "shareFailed": "No se pudo copiar",
+    "cleared": "Borrado",
+    "prefsTitle": "Preferencias",
+    "themeLabel": "Acabado",
+    "themeLight": "Piedra clara",
+    "themeDark": "Pizarra oscura",
+    "strokeLabel": "Grosor",
+    "strokeThin": "Fino",
+    "strokeMed": "Medio",
+    "strokeBold": "Grueso",
+    "wakeLabel": "Mantener pantalla encendida",
+    "on": "Sí",
+    "off": "No",
+    "guideTitle": "Cómo usar",
+    "guideP1": "Deja el móvil **plano sobre la mesa**. Escribe o teclea abajo y la parte superior gira **180°** al instante para la otra persona.",
+    "guideP2": "Usa **Calc** para regatear o dividir la cuenta. Pulsa **−10%**, **−20%**, **−30%** o **÷2** para mostrar el resultado al instante.",
+    "guideP3": "Pulsa **Invertir** en el centro para pasar el turno. Cambia entre modo claro y oscuro según la luz.",
+    "guideP4": "Todo queda en tu dispositivo: **sin subidas** y funciona sin conexión. Usa **Deshacer** para recuperar trazos.",
+    "errorNotice": "Algo salió mal.",
+    "errorReload": "Recargar",
+    "errorReset": "Restablecer",
+    "facingView": "Vista opuesta",
+    "yourInput": "Tu entrada",
+    "slateControls": "Controles",
+    "modeGroup": "Modo",
+    "inputMethod": "Método",
+    "drawingPad": "Área de dibujo",
+    "typeMessage": "Escribir mensaje",
+    "quickDiscounts": "Descuentos rápidos",
+    "backspace": "Retroceso",
+    "pastTitle": "Historial de versiones",
+    "pastCurrent": "Versión actual",
+    "pastHint": "Abre una versión fija en otra pestaña o descarga el archivo HTML.",
+    "openPast": "Abrir",
+    "savePast": "Descargar",
+    "pastAll": "Ver todas las versiones",
+    "pastLoading": "Cargando…",
+    "pastEmpty": "No hay versiones anteriores disponibles.",
+    "pastUnavailable": "Comprueba la conexión y vuelve a abrir el historial.",
+    "installApple": "En Safari, toca Compartir → Añadir a pantalla de inicio → Añadir.",
+    "installAndroid": "En Chrome, abre el menú ⋮ y elige Instalar o Añadir a la pantalla de inicio.",
+    "download": "Descargar HTML sin conexión",
+    "browserUpdates": "El navegador busca actualizaciones al abrir la página.",
+    "updates": "Para actualizar la aplicación instalada, pulsa «Buscar e instalar actualizaciones». Se aplicará al volver a abrirla.",
+    "downloadHelp": "Guarda la versión actual como HTML sin conexión. No actualiza la aplicación instalada.",
+    "fixedVersion": "El archivo HTML no se actualiza automáticamente. Vuelve a descargarlo para obtener una versión nueva.",
+    "checkUpdate": "Buscar e instalar actualizaciones",
+    "checking": "Buscando…",
+    "latest": "Ya tienes la última versión.",
+    "updated": "La actualización se aplicará al volver a abrirla.",
+    "updateFailed": "No se pudo actualizar.",
+    "author": "TaiOne suena a Taiwán. Si te gustan estas pequeñas herramientas, espero que también le tomes un poco más de cariño a Taiwán.",
+    "moreApps": "Más apps de TaiOne ↗",
+    "feedback": "Reportar problema / sugerencia / idea"
+  },
+  "pt": {
+    "name": "Português",
+    "appTitle": "Lousa face a face",
+    "language": "Idioma",
+    "auto": "Automático",
+    "help": "Ajuda",
+    "close": "Fechar",
+    "modeBoard": "Lousa",
+    "modeCalc": "Calc",
+    "subWrite": "Desenhar",
+    "subType": "Digitar",
+    "undo": "Desfazer",
+    "clear": "Limpar",
+    "drawHint": "Escreva aqui — espelha 180° acima",
+    "typePlaceholder": "Digite uma nota ou valor…",
+    "themeSwitch": "Trocar tema",
+    "flipSides": "Inverter lados",
+    "shareApp": "Compartilhar link",
+    "copied": "Link copiado",
+    "shareFailed": "Falha ao copiar",
+    "cleared": "Limpo",
+    "prefsTitle": "Preferências",
+    "themeLabel": "Acabamento",
+    "themeLight": "Pedra clara",
+    "themeDark": "Lousa escura",
+    "strokeLabel": "Traço",
+    "strokeThin": "Fino",
+    "strokeMed": "Médio",
+    "strokeBold": "Grosso",
+    "wakeLabel": "Manter tela ligada",
+    "on": "Ligado",
+    "off": "Desligado",
+    "guideTitle": "Como usar",
+    "guideP1": "Apoie o celular **na mesa**. Escreva ou digite embaixo e a parte de cima gira **180°** em tempo real para quem está à frente.",
+    "guideP2": "Use **Calc** para negociar ou dividir a conta. Toque em **−10%**, **−20%**, **−30%** ou **÷2** para mostrar o novo valor.",
+    "guideP3": "Toque em **Inverter** no centro para passar a vez. Alterne entre lousa clara e escura.",
+    "guideP4": "Tudo fica no dispositivo: **sem envios** e funciona offline. Use **Desfazer** para recuperar.",
+    "errorNotice": "Algo deu errado.",
+    "errorReload": "Recarregar",
+    "errorReset": "Redefinir",
+    "facingView": "Visão oposta",
+    "yourInput": "Sua entrada",
+    "slateControls": "Controles",
+    "modeGroup": "Modo",
+    "inputMethod": "Entrada",
+    "drawingPad": "Área de desenho",
+    "typeMessage": "Digitar mensagem",
+    "quickDiscounts": "Descontos rápidos",
+    "backspace": "Apagar",
+    "pastTitle": "Histórico de versões",
+    "pastCurrent": "Versão atual",
+    "pastHint": "Abra uma versão fixa em outra aba ou baixe o arquivo HTML.",
+    "openPast": "Abrir",
+    "savePast": "Baixar",
+    "pastAll": "Ver todas as versões",
+    "pastLoading": "Carregando…",
+    "pastEmpty": "Não há versões anteriores disponíveis.",
+    "pastUnavailable": "Confira a conexão e abra o histórico novamente.",
+    "installApple": "No Safari, toque em Compartilhar → Adicionar à Tela de Início → Adicionar.",
+    "installAndroid": "No Chrome, abra o menu ⋮ e escolha Instalar ou Adicionar à tela inicial.",
+    "download": "Baixar HTML offline",
+    "browserUpdates": "O navegador procura atualizações ao abrir a página.",
+    "updates": "Para atualizar o app instalado, toque em “Verificar e instalar atualizações”.",
+    "downloadHelp": "Salva a versão atual como HTML offline. Não atualiza o app instalado.",
+    "fixedVersion": "O arquivo HTML não se atualiza sozinho. Baixe-o novamente para obter uma versão nova.",
+    "checkUpdate": "Verificar e instalar atualizações",
+    "checking": "Verificando…",
+    "latest": "Versão mais recente.",
+    "updated": "Será aplicada na próxima abertura.",
+    "updateFailed": "Falha ao atualizar.",
+    "author": "TaiOne soa como Taiwan. Se você gostar destas pequenas ferramentas, espero que goste um pouquinho mais de Taiwan também.",
+    "moreApps": "Mais apps de TaiOne ↗",
+    "feedback": "Relatar problema / sugestão / ideia"
+  },
+  "fr": {
+    "name": "Français",
+    "appTitle": "Ardoise face à face",
+    "language": "Langue",
+    "auto": "Automatique",
+    "help": "Aide",
+    "close": "Fermer",
+    "modeBoard": "Ardoise",
+    "modeCalc": "Calc",
+    "subWrite": "Dessin",
+    "subType": "Texte",
+    "undo": "Annuler",
+    "clear": "Effacer",
+    "drawHint": "Écrivez ici — miroir 180° en haut",
+    "typePlaceholder": "Saisissez une note ou un prix…",
+    "themeSwitch": "Changer de thème",
+    "flipSides": "Inverser",
+    "shareApp": "Partager le lien",
+    "copied": "Lien copié",
+    "shareFailed": "Copie impossible",
+    "cleared": "Effacé",
+    "prefsTitle": "Préférences",
+    "themeLabel": "Surface",
+    "themeLight": "Pierre claire",
+    "themeDark": "Ardoise sombre",
+    "strokeLabel": "Épaisseur",
+    "strokeThin": "Fin",
+    "strokeMed": "Moyen",
+    "strokeBold": "Épais",
+    "wakeLabel": "Garder l’écran allumé",
+    "on": "Oui",
+    "off": "Non",
+    "guideTitle": "Mode d’emploi",
+    "guideP1": "Posez le téléphone **à plat sur la table**. Écrivez en bas : le haut s’affiche instantanément à **180°** pour votre interlocuteur.",
+    "guideP2": "Passez sur **Calc** pour négocier ou partager l’addition. **−10%**, **−20%**, **−30%** et **÷2** affichent aussitôt le nouveau montant.",
+    "guideP3": "Touchez **Inverser** au centre pour laisser l’autre répondre. Alternez clair et sombre selon l’éclairage.",
+    "guideP4": "Tout reste sur l’appareil : **aucun envoi** et 100 % hors ligne. **Annuler** restaure les traits ou un effacement.",
+    "errorNotice": "Une erreur est survenue.",
+    "errorReload": "Recharger",
+    "errorReset": "Réinitialiser",
+    "facingView": "Vue opposée",
+    "yourInput": "Votre zone",
+    "slateControls": "Contrôles",
+    "modeGroup": "Mode",
+    "inputMethod": "Saisie",
+    "drawingPad": "Zone de dessin",
+    "typeMessage": "Saisir un message",
+    "quickDiscounts": "Remises rapides",
+    "backspace": "Retour",
+    "pastTitle": "Historique des versions",
+    "pastCurrent": "Version actuelle",
+    "pastHint": "Ouvrez une version fixe dans un nouvel onglet ou téléchargez le fichier HTML.",
+    "openPast": "Ouvrir",
+    "savePast": "Télécharger",
+    "pastAll": "Voir toutes les versions",
+    "pastLoading": "Chargement…",
+    "pastEmpty": "Aucune version antérieure disponible.",
+    "pastUnavailable": "Vérifiez votre connexion et rouvrez l’historique.",
+    "installApple": "Dans Safari, touchez Partager → Sur l’écran d’accueil → Ajouter.",
+    "installAndroid": "Dans Chrome, ouvrez le menu ⋮ et choisissez Installer ou Ajouter à l’écran d’accueil.",
+    "download": "Télécharger le HTML hors ligne",
+    "browserUpdates": "Le navigateur recherche les mises à jour à chaque ouverture.",
+    "updates": "Pour mettre à jour l’application installée, choisissez « Rechercher et installer les mises à jour ».",
+    "downloadHelp": "Enregistre la version actuelle en HTML hors ligne sans mettre à jour l’app installée.",
+    "fixedVersion": "Le fichier HTML ne se met pas à jour automatiquement. Téléchargez-le à nouveau.",
+    "checkUpdate": "Rechercher et installer les mises à jour",
+    "checking": "Vérification…",
+    "latest": "La version est à jour.",
+    "updated": "Active à la prochaine ouverture.",
+    "updateFailed": "Échec de la mise à jour.",
+    "author": "TaiOne se prononce presque comme Taïwan. Si ces petits outils vous plaisent, j’espère qu’ils vous feront aimer Taïwan un peu plus.",
+    "moreApps": "Autres apps de TaiOne ↗",
+    "feedback": "Signaler un bug / suggestion / idée"
+  },
+  "de": {
+    "name": "Deutsch",
+    "appTitle": "Doppelseitige Tafel",
+    "language": "Sprache",
+    "auto": "Automatisch",
+    "help": "Hilfe",
+    "close": "Schließen",
+    "modeBoard": "Tafel",
+    "modeCalc": "Rechner",
+    "subWrite": "Stift",
+    "subType": "Text",
+    "undo": "Zurück",
+    "clear": "Leeren",
+    "drawHint": "Hier schreiben — oben 180° gespiegelt",
+    "typePlaceholder": "Notiz oder Preis eingeben…",
+    "themeSwitch": "Farbton wechseln",
+    "flipSides": "Umdrehen",
+    "shareApp": "Link teilen",
+    "copied": "Link kopiert",
+    "shareFailed": "Kopieren fehlgeschlagen",
+    "cleared": "Geleert",
+    "prefsTitle": "Einstellungen",
+    "themeLabel": "Oberfläche",
+    "themeLight": "Heller Stein",
+    "themeDark": "Dunkler Schiefer",
+    "strokeLabel": "Strichstärke",
+    "strokeThin": "Fein",
+    "strokeMed": "Mittel",
+    "strokeBold": "Fett",
+    "wakeLabel": "Display wach halten",
+    "on": "Ein",
+    "off": "Aus",
+    "guideTitle": "Anleitung",
+    "guideP1": "Telefon **flach auf den Tisch** legen. Unten schreiben oder tippen — oben erscheint alles sofort um **180°** gedreht.",
+    "guideP2": "Im **Rechner** für Preisverhandlungen oder Teilungen: **−10%**, **−20%**, **−30%** oder **÷2** zeigen direkt den neuen Wert.",
+    "guideP3": "Mit **Umdrehen** in der Mitte darf das Gegenüber direkt antworten. Helle oder dunkle Tafel nach Licht wählen.",
+    "guideP4": "Alles bleibt lokal auf dem Gerät — **kein Upload**, offline nutzbar. **Zurück** stellt Striche wieder her.",
+    "errorNotice": "Ein Fehler ist aufgetreten.",
+    "errorReload": "Neu laden",
+    "errorReset": "Zurücksetzen",
+    "facingView": "Ansicht gegenüber",
+    "yourInput": "Deine Eingabe",
+    "slateControls": "Steuerung",
+    "modeGroup": "Modus",
+    "inputMethod": "Eingabe",
+    "drawingPad": "Zeichenfläche",
+    "typeMessage": "Text eingeben",
+    "quickDiscounts": "Schnellrabatt",
+    "backspace": "Löschen",
+    "pastTitle": "Versionsverlauf",
+    "pastCurrent": "Aktuelle Version",
+    "pastHint": "Öffne eine feste Version in einem neuen Tab oder lade die HTML-Datei herunter.",
+    "openPast": "Öffnen",
+    "savePast": "Herunterladen",
+    "pastAll": "Alle Versionen anzeigen",
+    "pastLoading": "Wird geladen…",
+    "pastEmpty": "Keine älteren Versionen verfügbar.",
+    "pastUnavailable": "Prüfe die Verbindung und öffne den Verlauf erneut.",
+    "installApple": "In Safari auf Teilen → Zum Home-Bildschirm → Hinzufügen tippen.",
+    "installAndroid": "In Chrome ⋮ öffnen und Installieren oder Zum Startbildschirm hinzufügen wählen.",
+    "download": "Offline-HTML laden",
+    "browserUpdates": "Der Browser sucht bei jedem Öffnen nach Updates.",
+    "updates": "Zum Aktualisieren „Updates suchen und installieren“ wählen.",
+    "downloadHelp": "Speichert die aktuelle Version als Offline-HTML. Die installierte App bleibt unverändert.",
+    "fixedVersion": "Die HTML-Datei aktualisiert sich nie automatisch. Für Updates erneut herunterladen.",
+    "checkUpdate": "Updates suchen und installieren",
+    "checking": "Suche läuft…",
+    "latest": "Die Version ist aktuell.",
+    "updated": "Beim nächsten Öffnen aktiv.",
+    "updateFailed": "Update fehlgeschlagen.",
+    "author": "TaiOne klingt wie Taiwan. Wenn dir diese kleinen Helfer gefallen, hoffe ich, dass dir auch Taiwan ein wenig mehr ans Herz wächst.",
+    "moreApps": "Weitere Apps von TaiOne ↗",
+    "feedback": "Problem melden / Vorschlag / Wunsch"
+  },
+  "it": {
+    "name": "Italiano",
+    "appTitle": "Lavagna fronte-retro",
+    "language": "Lingua",
+    "auto": "Automatica",
+    "help": "Guida",
+    "close": "Chiudi",
+    "modeBoard": "Lavagna",
+    "modeCalc": "Calc",
+    "subWrite": "Disegna",
+    "subType": "Testo",
+    "undo": "Annulla",
+    "clear": "Cancella",
+    "drawHint": "Scrivi qui — sopra ruota di 180°",
+    "typePlaceholder": "Scrivi una nota o un prezzo…",
+    "themeSwitch": "Cambia tema",
+    "flipSides": "Inverti lati",
+    "shareApp": "Condividi link",
+    "copied": "Link copiato",
+    "shareFailed": "Impossibile copiare",
+    "cleared": "Cancellato",
+    "prefsTitle": "Preferenze",
+    "themeLabel": "Finitura",
+    "themeLight": "Pietra chiara",
+    "themeDark": "Ardesia scura",
+    "strokeLabel": "Tratto",
+    "strokeThin": "Fine",
+    "strokeMed": "Medio",
+    "strokeBold": "Spesso",
+    "wakeLabel": "Tieni schermo acceso",
+    "on": "Attivo",
+    "off": "Spento",
+    "guideTitle": "Come si usa",
+    "guideP1": "Appoggia il telefono **sul tavolo**. Scrivi sotto e la parte sopra si ruota di **180°** per chi è di fronte.",
+    "guideP2": "Usa **Calc** per trattare il prezzo o dividere il conto: **−10%**, **−20%**, **−30%** o **÷2** calcolano subito.",
+    "guideP3": "Tocca **Inverti** al centro per passare la parola. Scegli chiara o scura in base alla luce.",
+    "guideP4": "Tutto resta sul dispositivo: **nessun invio**, funziona offline. **Annulla** recupera i tratti.",
+    "errorNotice": "Si è verificato un errore.",
+    "errorReload": "Ricarica",
+    "errorReset": "Reimposta",
+    "facingView": "Vista opposta",
+    "yourInput": "Tuo spazio",
+    "slateControls": "Controlli",
+    "modeGroup": "Modalità",
+    "inputMethod": "Input",
+    "drawingPad": "Area disegno",
+    "typeMessage": "Scrivi testo",
+    "quickDiscounts": "Sconti rapidi",
+    "backspace": "Indietro",
+    "pastTitle": "Cronologia versioni",
+    "pastCurrent": "Versione attuale",
+    "pastHint": "Apri una versione fissa in una nuova scheda o scarica il file HTML.",
+    "openPast": "Apri",
+    "savePast": "Scarica",
+    "pastAll": "Mostra tutte le versioni",
+    "pastLoading": "Caricamento…",
+    "pastEmpty": "Nessuna versione precedente disponibile.",
+    "pastUnavailable": "Controlla la connessione e riapri la cronologia.",
+    "installApple": "In Safari tocca Condividi → Aggiungi alla schermata Home → Aggiungi.",
+    "installAndroid": "In Chrome apri ⋮ e scegli Installa o Aggiungi a schermata Home.",
+    "download": "Scarica HTML offline",
+    "browserUpdates": "Il browser cerca aggiornamenti a ogni apertura.",
+    "updates": "Per aggiornare l’app installata, scegli «Cerca e installa aggiornamenti».",
+    "downloadHelp": "Salva la versione attuale come HTML offline senza aggiornare l’app installata.",
+    "fixedVersion": "Il file HTML non si aggiorna da solo. Scaricalo di nuovo per le novità.",
+    "checkUpdate": "Cerca e installa aggiornamenti",
+    "checking": "Verifica in corso…",
+    "latest": "Versione più recente.",
+    "updated": "Attiva alla prossima apertura.",
+    "updateFailed": "Aggiornamento non riuscito.",
+    "author": "TaiOne suona come Taiwan. Se questi piccoli strumenti ti piacciono, spero che ti facciano amare un po’ di più anche Taiwan.",
+    "moreApps": "Altre app di TaiOne ↗",
+    "feedback": "Segnala problema / suggerimento / idea"
+  },
+  "ru": {
+    "name": "Русский",
+    "appTitle": "Двусторонняя доска",
+    "language": "Язык",
+    "auto": "Автоматически",
+    "help": "Справка",
+    "close": "Закрыть",
+    "modeBoard": "Доска",
+    "modeCalc": "Счёт",
+    "subWrite": "Рисовать",
+    "subType": "Текст",
+    "undo": "Назад",
+    "clear": "Очистить",
+    "drawHint": "Пишите здесь — сверху 180°",
+    "typePlaceholder": "Введите текст или цену…",
+    "themeSwitch": "Сменить тему",
+    "flipSides": "Перевернуть",
+    "shareApp": "Поделиться ссылкой",
+    "copied": "Ссылка скопирована",
+    "shareFailed": "Не удалось скопировать",
+    "cleared": "Очищено",
+    "prefsTitle": "Настройки",
+    "themeLabel": "Цвет доски",
+    "themeLight": "Светлый камень",
+    "themeDark": "Тёмный сланец",
+    "strokeLabel": "Толщина линии",
+    "strokeThin": "Тонкая",
+    "strokeMed": "Средняя",
+    "strokeBold": "Жирная",
+    "wakeLabel": "Не гасить экран",
+    "on": "Вкл",
+    "off": "Выкл",
+    "guideTitle": "Как пользоваться",
+    "guideP1": "Положите телефон **на стол**. Пишите внизу — верхняя часть сразу повернётся на **180°** для собеседника.",
+    "guideP2": "В режиме **Счёт** удобно торговаться и делить счёт: кнопки **−10%**, **−20%**, **−30%**, **÷2** считают сразу.",
+    "guideP3": "Кнопка **Перевернуть** меняет стороны местами. Переключайте светлую и тёмную доску под освещение.",
+    "guideP4": "Всё остаётся на устройстве: **без отправки**, работает офлайн. **Назад** возвращает удалённое.",
+    "errorNotice": "Произошла ошибка.",
+    "errorReload": "Перезагрузить",
+    "errorReset": "Сбросить",
+    "facingView": "Экран собеседника",
+    "yourInput": "Ваша зона",
+    "slateControls": "Управление",
+    "modeGroup": "Режим",
+    "inputMethod": "Ввод",
+    "drawingPad": "Поле рисования",
+    "typeMessage": "Ввод текста",
+    "quickDiscounts": "Быстрые скидки",
+    "backspace": "Стереть",
+    "pastTitle": "История версий",
+    "pastCurrent": "Текущая версия",
+    "pastHint": "Откройте фиксированную версию в новой вкладке или скачайте HTML-файл.",
+    "openPast": "Открыть",
+    "savePast": "Скачать",
+    "pastAll": "Все версии",
+    "pastLoading": "Загрузка…",
+    "pastEmpty": "Нет доступных предыдущих версий.",
+    "pastUnavailable": "Проверьте подключение и откройте историю снова.",
+    "installApple": "В Safari нажмите «Поделиться» → «На экран Домой» → «Добавить».",
+    "installAndroid": "В Chrome откройте ⋮ и выберите «Установить» или «Добавить на главный экран».",
+    "download": "Скачать HTML офлайн",
+    "browserUpdates": "При каждом открытии браузер проверяет обновления.",
+    "updates": "Для обновления установленного приложения нажмите «Проверить и установить обновления».",
+    "downloadHelp": "Сохраняет текущую версию как автономный HTML. Установленное приложение не обновляется.",
+    "fixedVersion": "HTML-файл не обновляется автоматически. Скачайте его снова для новой версии.",
+    "checkUpdate": "Проверить и установить обновления",
+    "checking": "Проверка…",
+    "latest": "У вас последняя версия.",
+    "updated": "Применится при следующем запуске.",
+    "updateFailed": "Не удалось обновить.",
+    "author": "TaiOne созвучно слову «Тайвань». Надеюсь, если вам понравятся эти маленькие инструменты, Тайвань тоже станет вам чуточку ближе.",
+    "moreApps": "Другие приложения TaiOne ↗",
+    "feedback": "Сообщить о проблеме / идея / пожелание"
+  },
+  "tr": {
+    "name": "Türkçe",
+    "appTitle": "Yüz Yüze Tahta",
+    "language": "Dil",
+    "auto": "Otomatik",
+    "help": "Yardım",
+    "close": "Kapat",
+    "modeBoard": "Tahta",
+    "modeCalc": "Hesap",
+    "subWrite": "Çiz",
+    "subType": "Yaz",
+    "undo": "Geri al",
+    "clear": "Temizle",
+    "drawHint": "Buraya yazın — üstte 180° döner",
+    "typePlaceholder": "Not veya fiyat yazın…",
+    "themeSwitch": "Tema değiştir",
+    "flipSides": "Yönü çevir",
+    "shareApp": "Bağlantıyı paylaş",
+    "copied": "Bağlantı kopyalandı",
+    "shareFailed": "Kopyalanamadı",
+    "cleared": "Temizlendi",
+    "prefsTitle": "Tercihler",
+    "themeLabel": "Yüzey",
+    "themeLight": "Açık taş",
+    "themeDark": "Koyu arduvaz",
+    "strokeLabel": "Kalem",
+    "strokeThin": "İnce",
+    "strokeMed": "Orta",
+    "strokeBold": "Kalın",
+    "wakeLabel": "Ekranı açık tut",
+    "on": "Açık",
+    "off": "Kapalı",
+    "guideTitle": "Kullanım",
+    "guideP1": "Telefonu **masaya düz** koyun. Alt bölüme yazın; üst bölüm karşıdaki için anında **180°** döner.",
+    "guideP2": "Pazarlık ve hesap bölme için **Hesap** moduna geçin. **−10%**, **−20%**, **−30%** veya **÷2** ile sonucu hemen gösterin.",
+    "guideP3": "Ortadaki **Yönü çevir** düğmesiyle sırayı karşı tarafa verin. Ortama göre açık/koyu tema seçin.",
+    "guideP4": "Her şey cihazınızda kalır: **yükleme yok**, çevrimdışı çalışır. **Geri al** çizimleri kurtarır.",
+    "errorNotice": "Bir hata oluştu.",
+    "errorReload": "Yenile",
+    "errorReset": "Sıfırla",
+    "facingView": "Karşı görünüm",
+    "yourInput": "Giriş alanınız",
+    "slateControls": "Kontroller",
+    "modeGroup": "Mod",
+    "inputMethod": "Yöntem",
+    "drawingPad": "Çizim alanı",
+    "typeMessage": "Mesaj yaz",
+    "quickDiscounts": "Hızlı indirim",
+    "backspace": "Sil",
+    "pastTitle": "Sürüm geçmişi",
+    "pastCurrent": "Geçerli sürüm",
+    "pastHint": "Sabit sürümü yeni sekmede açın veya HTML dosyasını indirin.",
+    "openPast": "Aç",
+    "savePast": "İndir",
+    "pastAll": "Tüm sürümleri göster",
+    "pastLoading": "Yükleniyor…",
+    "pastEmpty": "Önceki sürüm yok.",
+    "pastUnavailable": "Bağlantıyı kontrol edip tekrar açın.",
+    "installApple": "Safari’de Paylaş → Ana Ekrana Ekle → Ekle.",
+    "installAndroid": "Chrome’da ⋮ menüsünden Yükle veya Ana ekrana ekle seçin.",
+    "download": "Çevrimdışı HTML indir",
+    "browserUpdates": "Tarayıcı her açılışta güncellemeleri denetler.",
+    "updates": "Yüklü uygulama için “Güncellemeleri denetle ve yükle” seçeneğini kullanın.",
+    "downloadHelp": "Geçerli sürümü çevrimdışı HTML olarak kaydeder. Yüklü uygulama güncellenmez.",
+    "fixedVersion": "HTML dosyası otomatik güncellenmez. Yeni sürüm için yeniden indirin.",
+    "checkUpdate": "Güncellemeleri denetle ve yükle",
+    "checking": "Kontrol ediliyor…",
+    "latest": "Sürüm güncel.",
+    "updated": "Sonraki açılışta uygulanır.",
+    "updateFailed": "Güncelleme başarısız.",
+    "author": "TaiOne, Tayvan gibi okunuyor. Umarım bu küçük araçları beğenir ve Tayvan’ı da biraz daha seversiniz.",
+    "moreApps": "TaiOne’un diğer uygulamaları ↗",
+    "feedback": "Sorun bildir / öneri / yeni uygulama isteği"
+  },
+  "ar": {
+    "name": "العربية",
+    "appTitle": "لوح وجهاً لوجه",
+    "language": "اللغة",
+    "auto": "تلقائي",
+    "help": "المساعدة",
+    "close": "إغلاق",
+    "modeBoard": "لوح",
+    "modeCalc": "حاسبة",
+    "subWrite": "رسم",
+    "subType": "كتابة",
+    "undo": "تراجع",
+    "clear": "مسح",
+    "drawHint": "اكتب هنا — يظهر معكوسًا 180° بالأعلى",
+    "typePlaceholder": "اكتب ملاحظة أو سعرًا…",
+    "themeSwitch": "تبديل المظهر",
+    "flipSides": "قلب الاتجاه",
+    "shareApp": "مشاركة الرابط",
+    "copied": "تم نسخ الرابط",
+    "shareFailed": "تعذر النسخ",
+    "cleared": "تم المسح",
+    "prefsTitle": "التفضيلات",
+    "themeLabel": "مظهر اللوح",
+    "themeLight": "حجر دافئ",
+    "themeDark": "لوح داكن",
+    "strokeLabel": "سماكة القلم",
+    "strokeThin": "رفيع",
+    "strokeMed": "متوسط",
+    "strokeBold": "عريض",
+    "wakeLabel": "إبقاء الشاشة مضاءة",
+    "on": "تشغيل",
+    "off": "إيقاف",
+    "guideTitle": "طريقة الاستخدام",
+    "guideP1": "ضع الهاتف **على الطاولة**. اكتب أو ارسم في الأسفل ليظهر أعلى الشاشة مقلوبًا **180°** للشخص المقابل.",
+    "guideP2": "بدّل إلى **الحاسبة** للتفاوض أو تقسيم الفاتورة. أزرار **−10%** و**−20%** و**−30%** و**÷2** تحسب فورًا.",
+    "guideP3": "اضغط **قلب** في الوسط ليتبادل الطرفان الدور. بدّل بين الفاتح والداكن حسب الإضاءة.",
+    "guideP4": "كل شيء يبقى على جهازك: **بدون رفع** ويعمل دون إنترنت. استخدم **تراجع** لاستعادة الرسوم.",
+    "errorNotice": "حدث خطأ غير متوقع.",
+    "errorReload": "إعادة التحميل",
+    "errorReset": "إعادة ضبط",
+    "facingView": "عرض المقابل",
+    "yourInput": "مساحتك",
+    "slateControls": "أدوات اللوح",
+    "modeGroup": "الوضع",
+    "inputMethod": "طريقة الإدخال",
+    "drawingPad": "لوحة الرسم",
+    "typeMessage": "إدخال نص",
+    "quickDiscounts": "خصومات سريعة",
+    "backspace": "حذف",
+    "pastTitle": "سجل الإصدارات",
+    "pastCurrent": "الإصدار الحالي",
+    "pastHint": "افتح إصدارًا ثابتًا في علامة تبويب جديدة أو نزّل ملف HTML.",
+    "openPast": "فتح",
+    "savePast": "تنزيل",
+    "pastAll": "عرض كل الإصدارات",
+    "pastLoading": "جارٍ التحميل…",
+    "pastEmpty": "لا توجد إصدارات سابقة.",
+    "pastUnavailable": "تحقق من الاتصال وحاول مجددًا.",
+    "installApple": "في Safari اختر مشاركة ← إضافة إلى الشاشة الرئيسية ← إضافة.",
+    "installAndroid": "في Chrome افتح ⋮ واختر تثبيت أو إضافة إلى الشاشة الرئيسية.",
+    "download": "تنزيل HTML دون اتصال",
+    "browserUpdates": "يتحقق المتصفح من التحديثات عند كل فتح.",
+    "updates": "لتحديث التطبيق المثبّت، اختر «التحقق من التحديثات وتثبيتها».",
+    "downloadHelp": "يحفظ الإصدار الحالي كملف HTML دون اتصال. لا يحدّث التطبيق المثبّت.",
+    "fixedVersion": "لا يتحدّث ملف HTML تلقائيًا. نزّله مجددًا للإصدار الأحدث.",
+    "checkUpdate": "التحقق من التحديثات وتثبيتها",
+    "checking": "جارٍ التحقّق…",
+    "latest": "لديك أحدث إصدار.",
+    "updated": "سيُطبَّق عند الفتح القادم.",
+    "updateFailed": "تعذّر التحديث.",
+    "author": "يُشبه نطق TaiOne اسم تايوان. إذا أعجبتك هذه الأدوات الصغيرة، فأتمنى أن تحبّ تايوان أكثر قليلًا أيضًا.",
+    "moreApps": "تطبيقات TaiOne الأخرى ↗",
+    "feedback": "الإبلاغ عن مشكلة / اقتراح / أمنية"
+  },
+  "hi": {
+    "name": "हिन्दी",
+    "appTitle": "आमने-सामने स्लेट",
+    "language": "भाषा",
+    "auto": "स्वचालित",
+    "help": "सहायता",
+    "close": "बंद करें",
+    "modeBoard": "स्लेट",
+    "modeCalc": "कैलक",
+    "subWrite": "लिखें",
+    "subType": "टाइप",
+    "undo": "पूर्ववत",
+    "clear": "साफ़",
+    "drawHint": "यहाँ लिखें — ऊपर 180° दिखेगा",
+    "typePlaceholder": "नोट या कीमत लिखें…",
+    "themeSwitch": "थीम बदलें",
+    "flipSides": "पलटें",
+    "shareApp": "लिंक साझा करें",
+    "copied": "लिंक कॉपी हुआ",
+    "shareFailed": "कॉपी नहीं हुआ",
+    "cleared": "साफ़ हो गया",
+    "prefsTitle": "पसंद",
+    "themeLabel": "स्लेट रंग",
+    "themeLight": "गर्म सफ़ेद",
+    "themeDark": "गहरा स्लेट",
+    "strokeLabel": "पेन मोटाई",
+    "strokeThin": "पतला",
+    "strokeMed": "मध्यम",
+    "strokeBold": "मोटा",
+    "wakeLabel": "स्क्रीन चालू रखें",
+    "on": "चालू",
+    "off": "बंद",
+    "guideTitle": "उपयोग कैसे करें",
+    "guideP1": "फ़ोन को **मेज़ पर सीधा** रखें। नीचे लिखें या टाइप करें, ऊपर **180°** घूमकर सामने वाले को दिखेगा।",
+    "guideP2": "मोलभाव या बिल बाँटने के लिए **कैलक** खोलें। **−10%**, **−20%**, **−30%**, **÷2** तुरंत नया दाम दिखाते हैं।",
+    "guideP3": "बीच के **पलटें** बटन से सामने वाला सीधे जवाब दे सकता है। रोशनी के अनुसार हल्का या गहरा रंग चुनें।",
+    "guideP4": "सब डेटा डिवाइस में रहता है: **कोई अपलोड नहीं**, ऑफ़लाइन चलता है। **पूर्ववत** से मिटाया वापस लाएँ।",
+    "errorNotice": "कुछ गड़बड़ हुई।",
+    "errorReload": "रीलोड",
+    "errorReset": "रीसेट",
+    "facingView": "सामने का दृश्य",
+    "yourInput": "आपका क्षेत्र",
+    "slateControls": "स्लेट नियंत्रण",
+    "modeGroup": "मोड",
+    "inputMethod": "इनपुट",
+    "drawingPad": "ड्राइंग पैड",
+    "typeMessage": "संदेश टाइप करें",
+    "quickDiscounts": "त्वरित छूट",
+    "backspace": "बैकस्पेस",
+    "pastTitle": "संस्करण इतिहास",
+    "pastCurrent": "मौजूदा संस्करण",
+    "pastHint": "नए टैब में स्थिर संस्करण खोलें या HTML फ़ाइल डाउनलोड करें।",
+    "openPast": "खोलें",
+    "savePast": "डाउनलोड करें",
+    "pastAll": "सभी संस्करण दिखाएँ",
+    "pastLoading": "लोड हो रहा है…",
+    "pastEmpty": "कोई पुराना संस्करण नहीं।",
+    "pastUnavailable": "इंटरनेट जाँचकर फिर खोलें।",
+    "installApple": "Safari में शेयर → होम स्क्रीन पर जोड़ें → जोड़ें।",
+    "installAndroid": "Chrome में ⋮ खोलें और इंस्टॉल या होम स्क्रीन पर जोड़ें चुनें।",
+    "download": "ऑफ़लाइन HTML डाउनलोड करें",
+    "browserUpdates": "ब्राउज़र हर बार खोलने पर अपडेट जाँचता है।",
+    "updates": "इंस्टॉल ऐप के लिए “अपडेट देखें और इंस्टॉल करें” चुनें।",
+    "downloadHelp": "मौजूदा संस्करण को ऑफ़लाइन HTML में सहेजें। इंस्टॉल ऐप अपडेट नहीं होता।",
+    "fixedVersion": "HTML फ़ाइल अपने आप अपडेट नहीं होती। नए संस्करण के लिए दोबारा डाउनलोड करें।",
+    "checkUpdate": "अपडेट देखें और इंस्टॉल करें",
+    "checking": "जाँच जारी है…",
+    "latest": "नवीनतम संस्करण है।",
+    "updated": "अगली बार खोलने पर लागू होगा।",
+    "updateFailed": "अपडेट नहीं हुआ।",
+    "author": "TaiOne सुनने में ताइवान जैसा लगता है। उम्मीद है कि आपको ये छोटे टूल और ताइवान दोनों पसंद आएँगे।",
+    "moreApps": "TaiOne के अन्य ऐप ↗",
+    "feedback": "समस्या रिपोर्ट / सुझाव / नए ऐप का अनुरोध"
+  },
+  "bn": {
+    "name": "বাংলা",
+    "appTitle": "মুখোমুখি স্লেট",
+    "language": "ভাষা",
+    "auto": "স্বয়ংক্রিয়",
+    "help": "সহায়তা",
+    "close": "বন্ধ করুন",
+    "modeBoard": "স্লেট",
+    "modeCalc": "হিসাব",
+    "subWrite": "লিখুন",
+    "subType": "টাইপ",
+    "undo": "পূর্বাবস্থা",
+    "clear": "মুছুন",
+    "drawHint": "এখানে লিখুন — উপরে 180° দেখাবে",
+    "typePlaceholder": "নোট বা দাম লিখুন…",
+    "themeSwitch": "থিম বদলান",
+    "flipSides": "উল্টান",
+    "shareApp": "লিঙ্ক শেয়ার করুন",
+    "copied": "লিঙ্ক কপি হয়েছে",
+    "shareFailed": "কপি হয়নি",
+    "cleared": "মোছা হয়েছে",
+    "prefsTitle": "পছন্দ",
+    "themeLabel": "স্লেট রঙ",
+    "themeLight": "উষ্ণ সাদা",
+    "themeDark": "গাঢ় স্লেট",
+    "strokeLabel": "কালি",
+    "strokeThin": "সরু",
+    "strokeMed": "মাঝারি",
+    "strokeBold": "মোটা",
+    "wakeLabel": "স্ক্রিন চালু রাখুন",
+    "on": "চালু",
+    "off": "বন্ধ",
+    "guideTitle": "ব্যবহারবিধি",
+    "guideP1": "ফোনটি **টেবিলে সোজা** রাখুন। নিচে লিখুন বা টাইপ করুন, উপরে **180°** ঘুরে সামনের জনকে দেখাবে।",
+    "guideP2": "দরদাম বা বিল ভাগের জন্য **হিসাব** ব্যবহার করুন। **−10%**, **−20%**, **−30%**, **÷2** সাথে সাথে ফল দেখায়।",
+    "guideP3": "মাঝের **উল্টান** বোতামে অন্যজন সরাসরি উত্তর দিতে পারবেন। আলো অনুযায়ী রঙ বদলান।",
+    "guideP4": "সবকিছু আপনার ডিভাইসেই থাকে: **আপলোড নেই**, অফলাইনে চলে। **পূর্বাবস্থা** দিয়ে ফেরান।",
+    "errorNotice": "একটি ত্রুটি ঘটেছে।",
+    "errorReload": "রিলোড",
+    "errorReset": "রিসেট",
+    "facingView": "বিপরীত দিক",
+    "yourInput": "আপনার অংশ",
+    "slateControls": "নিয়ন্ত্রণ",
+    "modeGroup": "মোড",
+    "inputMethod": "পদ্ধতি",
+    "drawingPad": "আঁকার জায়গা",
+    "typeMessage": "বার্তা লিখুন",
+    "quickDiscounts": "দ্রুত ছাড়",
+    "backspace": "মুছুন",
+    "pastTitle": "সংস্করণের ইতিহাস",
+    "pastCurrent": "বর্তমান সংস্করণ",
+    "pastHint": "আলাদা ট্যাবে স্থির সংস্করণ খুলুন বা HTML ফাইল ডাউনলোড করুন।",
+    "openPast": "খুলুন",
+    "savePast": "ডাউনলোড",
+    "pastAll": "সব সংস্করণ দেখুন",
+    "pastLoading": "লোড হচ্ছে…",
+    "pastEmpty": "কোনো পুরোনো সংস্করণ নেই।",
+    "pastUnavailable": "সংযোগ দেখে আবার খুলুন।",
+    "installApple": "Safari-তে শেয়ার → হোম স্ক্রিনে যোগ করুন → যোগ করুন।",
+    "installAndroid": "Chrome-এ ⋮ খুলে ইনস্টল বা হোম স্ক্রিনে যোগ করুন।",
+    "download": "অফলাইন HTML ডাউনলোড করুন",
+    "browserUpdates": "ব্রাউজার প্রতিবার খোলার সময় আপডেট খোঁজে।",
+    "updates": "ইনস্টল করা অ্যাপে “আপডেট খুঁজুন ও ইনস্টল করুন” ব্যবহার করুন।",
+    "downloadHelp": "বর্তমান সংস্করণ অফলাইন HTML হিসেবে রাখে। ইনস্টল করা অ্যাপ বদলায় না।",
+    "fixedVersion": "HTML ফাইল নিজে থেকে আপডেট হয় না। নতুন সংস্করণের জন্য আবার ডাউনলোড করুন।",
+    "checkUpdate": "আপডেট খুঁজুন ও ইনস্টল করুন",
+    "checking": "যাচাই চলছে…",
+    "latest": "সর্বশেষ সংস্করণ আছে।",
+    "updated": "পরের বার খুললে চালু হবে।",
+    "updateFailed": "আপডেট হয়নি।",
+    "author": "TaiOne নামটি শুনতে তাইওয়ানের মতো। আশা করি এই ছোট টুলগুলো এবং তাইওয়ান আপনার ভালো লাগবে।",
+    "moreApps": "TaiOne-এর আরও অ্যাপ ↗",
+    "feedback": "সমস্যা জানান / পরামর্শ / নতুন অ্যাপের অনুরোধ"
+  },
+  "id": {
+    "name": "Bahasa Indonesia",
+    "appTitle": "Papan Tatap Muka",
+    "language": "Bahasa",
+    "auto": "Otomatis",
+    "help": "Bantuan",
+    "close": "Tutup",
+    "modeBoard": "Papan",
+    "modeCalc": "Kalk",
+    "subWrite": "Tulis",
+    "subType": "Ketik",
+    "undo": "Urungkan",
+    "clear": "Hapus",
+    "drawHint": "Tulis di sini — terbalik 180° di atas",
+    "typePlaceholder": "Ketik catatan atau harga…",
+    "themeSwitch": "Ganti tema",
+    "flipSides": "Balik sisi",
+    "shareApp": "Bagikan tautan",
+    "copied": "Tautan disalin",
+    "shareFailed": "Gagal menyalin",
+    "cleared": "Dihapus",
+    "prefsTitle": "Preferensi",
+    "themeLabel": "Tampilan papan",
+    "themeLight": "Batu hangat",
+    "themeDark": "Papan gelap",
+    "strokeLabel": "Tebal pena",
+    "strokeThin": "Tipis",
+    "strokeMed": "Sedang",
+    "strokeBold": "Tebal",
+    "wakeLabel": "Layar tetap menyala",
+    "on": "Aktif",
+    "off": "Mati",
+    "guideTitle": "Cara pakai",
+    "guideP1": "Letakkan ponsel **mendatar di meja**. Tulis atau ketik di bawah, bagian atas berputar **180°** untuk lawan bicara.",
+    "guideP2": "Beralih ke **Kalk** untuk menawar atau membagi tagihan. **−10%**, **−20%**, **−30%**, **÷2** langsung tampil.",
+    "guideP3": "Ketuk **Balik** di tengah agar lawan bicara bergantian menulis. Ganti tema terang atau gelap sesuai cahaya.",
+    "guideP4": "Semua tetap di perangkat: **tanpa unggahan** dan jalan offline. **Urungkan** memulihkan coretan.",
+    "errorNotice": "Terjadi kesalahan.",
+    "errorReload": "Muat ulang",
+    "errorReset": "Setel ulang",
+    "facingView": "Tampilan seberang",
+    "yourInput": "Area Anda",
+    "slateControls": "Kontrol papan",
+    "modeGroup": "Mode",
+    "inputMethod": "Metode input",
+    "drawingPad": "Area gambar",
+    "typeMessage": "Ketik pesan",
+    "quickDiscounts": "Diskon cepat",
+    "backspace": "Hapus digit",
+    "pastTitle": "Riwayat versi",
+    "pastCurrent": "Versi saat ini",
+    "pastHint": "Buka versi tetap di tab baru atau unduh file HTML.",
+    "openPast": "Buka",
+    "savePast": "Unduh",
+    "pastAll": "Tampilkan semua versi",
+    "pastLoading": "Memuat…",
+    "pastEmpty": "Belum ada versi sebelumnya.",
+    "pastUnavailable": "Periksa koneksi lalu buka kembali.",
+    "installApple": "Di Safari ketuk Bagikan → Tambah ke Layar Utama → Tambah.",
+    "installAndroid": "Di Chrome buka ⋮ lalu pilih Instal atau Tambahkan ke layar utama.",
+    "download": "Unduh HTML offline",
+    "browserUpdates": "Browser memeriksa pembaruan setiap kali dibuka.",
+    "updates": "Untuk memperbarui aplikasi terinstal, pilih “Periksa dan instal pembaruan”.",
+    "downloadHelp": "Simpan versi saat ini sebagai HTML luring. Tidak memperbarui app terinstal.",
+    "fixedVersion": "File HTML tidak diperbarui otomatis. Unduh lagi untuk versi terbaru.",
+    "checkUpdate": "Periksa dan instal pembaruan",
+    "checking": "Memeriksa…",
+    "latest": "Versi sudah terbaru.",
+    "updated": "Berlaku saat dibuka kembali.",
+    "updateFailed": "Pembaruan gagal.",
+    "author": "TaiOne terdengar seperti Taiwan. Jika Anda menyukai alat kecil ini, semoga Anda juga makin menyukai Taiwan.",
+    "moreApps": "Aplikasi TaiOne lainnya ↗",
+    "feedback": "Laporkan masalah / saran / ide aplikasi"
+  },
+  "vi": {
+    "name": "Tiếng Việt",
+    "appTitle": "Bảng đối diện",
+    "language": "Ngôn ngữ",
+    "auto": "Tự động",
+    "help": "Hướng dẫn",
+    "close": "Đóng",
+    "modeBoard": "Bảng",
+    "modeCalc": "Tính",
+    "subWrite": "Viết tay",
+    "subType": "Gõ chữ",
+    "undo": "Hoàn tác",
+    "clear": "Xóa",
+    "drawHint": "Viết ở đây — xoay 180° ở trên",
+    "typePlaceholder": "Nhập ghi chú hoặc giá…",
+    "themeSwitch": "Đổi màu nền",
+    "flipSides": "Đổi chiều",
+    "shareApp": "Chia sẻ liên kết",
+    "copied": "Đã sao chép",
+    "shareFailed": "Không thể sao chép",
+    "cleared": "Đã xóa",
+    "prefsTitle": "Tùy chọn",
+    "themeLabel": "Nền bảng",
+    "themeLight": "Đá ấm",
+    "themeDark": "Bảng tối",
+    "strokeLabel": "Nét bút",
+    "strokeThin": "Mảnh",
+    "strokeMed": "Vừa",
+    "strokeBold": "Đậm",
+    "wakeLabel": "Giữ màn hình sáng",
+    "on": "Bật",
+    "off": "Tắt",
+    "guideTitle": "Cách dùng",
+    "guideP1": "Đặt điện thoại **phẳng trên bàn**. Viết hoặc gõ ở dưới, nửa trên tự xoay **180°** cho người đối diện đọc.",
+    "guideP2": "Chọn **Tính** để trả giá hoặc chia tiền. **−10%**, **−20%**, **−30%**, **÷2** hiện số mới ngay lập tức.",
+    "guideP3": "Chạm **Đổi chiều** ở giữa để nhường lượt. Đổi nền sáng/tối tùy ánh sáng.",
+    "guideP4": "Mọi dữ liệu ở lại máy bạn: **không tải lên**, dùng ngoại tuyến. **Hoàn tác** giúp khôi phục.",
+    "errorNotice": "Đã xảy ra lỗi.",
+    "errorReload": "Tải lại",
+    "errorReset": "Đặt lại",
+    "facingView": "Phần đối diện",
+    "yourInput": "Phần của bạn",
+    "slateControls": "Thanh điều khiển",
+    "modeGroup": "Chế độ",
+    "inputMethod": "Cách nhập",
+    "drawingPad": "Vùng viết tay",
+    "typeMessage": "Nhập tin nhắn",
+    "quickDiscounts": "Giảm giá nhanh",
+    "backspace": "Xóa lùi",
+    "pastTitle": "Lịch sử phiên bản",
+    "pastCurrent": "Phiên bản hiện tại",
+    "pastHint": "Mở phiên bản cố định trong thẻ mới hoặc tải tệp HTML.",
+    "openPast": "Mở",
+    "savePast": "Tải xuống",
+    "pastAll": "Hiện tất cả phiên bản",
+    "pastLoading": "Đang tải…",
+    "pastEmpty": "Chưa có phiên bản cũ.",
+    "pastUnavailable": "Kiểm tra kết nối rồi mở lại.",
+    "installApple": "Trong Safari chạm Chia sẻ → Thêm vào MH chính → Thêm.",
+    "installAndroid": "Trong Chrome mở ⋮ và chọn Cài đặt hoặc Thêm vào màn hình chính.",
+    "download": "Tải HTML ngoại tuyến",
+    "browserUpdates": "Trình duyệt kiểm tra cập nhật mỗi khi mở.",
+    "updates": "Để cập nhật ứng dụng đã cài, chọn “Kiểm tra và cài đặt bản cập nhật”.",
+    "downloadHelp": "Lưu phiên bản hiện tại thành HTML ngoại tuyến. Không cập nhật app đã cài.",
+    "fixedVersion": "Tệp HTML không tự cập nhật. Hãy tải lại để có bản mới.",
+    "checkUpdate": "Kiểm tra và cài đặt bản cập nhật",
+    "checking": "Đang kiểm tra…",
+    "latest": "Bạn đang dùng bản mới nhất.",
+    "updated": "Có hiệu lực ở lần mở sau.",
+    "updateFailed": "Cập nhật thất bại.",
+    "author": "TaiOne nghe gần giống Taiwan. Nếu bạn thích những công cụ nhỏ này, hy vọng bạn cũng sẽ yêu Đài Loan thêm một chút.",
+    "moreApps": "Ứng dụng khác của TaiOne ↗",
+    "feedback": "Báo lỗi / góp ý / đề xuất ứng dụng"
+  },
+  "th": {
+    "name": "ไทย",
+    "appTitle": "กระดานสองด้าน",
+    "language": "ภาษา",
+    "auto": "อัตโนมัติ",
+    "help": "วิธีใช้",
+    "close": "ปิด",
+    "modeBoard": "กระดาน",
+    "modeCalc": "เครื่องคิดเลข",
+    "subWrite": "เขียน",
+    "subType": "พิมพ์",
+    "undo": "เลิกทำ",
+    "clear": "ล้าง",
+    "drawHint": "เขียนตรงนี้ — ด้านบนหมุน 180°",
+    "typePlaceholder": "พิมพ์ข้อความหรือราคา…",
+    "themeSwitch": "เปลี่ยนธีม",
+    "flipSides": "สลับด้าน",
+    "shareApp": "แชร์ลิงก์",
+    "copied": "คัดลอกลิงก์แล้ว",
+    "shareFailed": "คัดลอกไม่ได้",
+    "cleared": "ล้างแล้ว",
+    "prefsTitle": "การตั้งค่า",
+    "themeLabel": "พื้นกระดาน",
+    "themeLight": "หินสีอุ่น",
+    "themeDark": "กระดานมืด",
+    "strokeLabel": "ขนาดเส้น",
+    "strokeThin": "เล็ก",
+    "strokeMed": "กลาง",
+    "strokeBold": "หนา",
+    "wakeLabel": "เปิดหน้าจอค้างไว้",
+    "on": "เปิด",
+    "off": "ปิด",
+    "guideTitle": "วิธีใช้งาน",
+    "guideP1": "วางมือถือ**ราบบนโต๊ะ** เขียนหรือพิมพ์ด้านล่าง แล้วด้านบนจะหมุน **180°** ให้ฝั่งตรงข้ามอ่านทันที",
+    "guideP2": "สลับเป็น**เครื่องคิดเลข**เพื่อต่อรองราคาหรือหารบิล กด **−10%**, **−20%**, **−30%**, **÷2** ได้ทันที",
+    "guideP3": "กด**สลับด้าน**ตรงกลางเพื่อให้อีกฝ่ายตอบกลับ เปลี่ยนธีมสว่าง/มืดได้ตามแสง",
+    "guideP4": "ข้อมูลทั้งหมดอยู่ในเครื่องคุณ **ไม่อัปโหลด** ใช้ออฟไลน์ได้ กด**เลิกทำ**เพื่อกู้คืนลายเส้น",
+    "errorNotice": "เกิดข้อผิดพลาด",
+    "errorReload": "โหลดใหม่",
+    "errorReset": "รีเซ็ต",
+    "facingView": "มุมมองฝั่งตรงข้าม",
+    "yourInput": "พื้นที่ของคุณ",
+    "slateControls": "แถบควบคุม",
+    "modeGroup": "โหมด",
+    "inputMethod": "วิธีป้อนข้อมูล",
+    "drawingPad": "พื้นที่วาดเขียน",
+    "typeMessage": "พิมพ์ข้อความ",
+    "quickDiscounts": "ส่วนลดด่วน",
+    "backspace": "ลบ",
+    "pastTitle": "ประวัติเวอร์ชัน",
+    "pastCurrent": "เวอร์ชันปัจจุบัน",
+    "pastHint": "เปิดเวอร์ชันเก่าในแท็บใหม่หรือดาวน์โหลดไฟล์ HTML",
+    "openPast": "เปิด",
+    "savePast": "ดาวน์โหลด",
+    "pastAll": "แสดงทุกเวอร์ชัน",
+    "pastLoading": "กำลังโหลด…",
+    "pastEmpty": "ไม่มีเวอร์ชันเก่าให้ใช้",
+    "pastUnavailable": "ตรวจสอบการเชื่อมต่อแล้วลองอีกครั้ง",
+    "installApple": "ใน Safari แตะแชร์ → เพิ่มไปยังหน้าจอโฮม → เพิ่ม",
+    "installAndroid": "ใน Chrome เปิด ⋮ เลือกติดตั้งหรือเพิ่มลงในหน้าจอหลัก",
+    "download": "ดาวน์โหลด HTML ออฟไลน์",
+    "browserUpdates": "เบราว์เซอร์ตรวจสอบอัปเดตทุกครั้งที่เปิด",
+    "updates": "หากต้องการอัปเดตแอปที่ติดตั้ง ให้เลือก “ตรวจสอบและติดตั้งการอัปเดต”",
+    "downloadHelp": "บันทึกเป็นไฟล์ HTML ออฟไลน์ ไม่ได้อัปเดตแอปที่ติดตั้ง",
+    "fixedVersion": "ไฟล์ HTML ไม่อัปเดตอัตโนมัติ โปรดดาวน์โหลดใหม่",
+    "checkUpdate": "ตรวจสอบและติดตั้งการอัปเดต",
+    "checking": "กำลังตรวจสอบ…",
+    "latest": "ใช้เวอร์ชันล่าสุดแล้ว",
+    "updated": "มีผลเมื่อเปิดครั้งถัดไป",
+    "updateFailed": "อัปเดตไม่สำเร็จ",
+    "author": "TaiOne ออกเสียงคล้ายคำว่าไต้หวัน ถ้าคุณชอบเครื่องมือเล็ก ๆ เหล่านี้ หวังว่าคุณจะชอบไต้หวันมากขึ้นอีกนิดด้วย",
+    "moreApps": "แอปอื่นของ TaiOne ↗",
+    "feedback": "แจ้งปัญหา / ข้อเสนอแนะ / ขอแอปใหม่"
+  }
+};
+
+function matchLanguage(tag) {
+  if (!tag) return;
+  const [base, ...parts] = tag.toLowerCase().replaceAll('_', '-').split('-');
+  if (base === 'zh') {
+    if (parts.includes('hant')) return 'zh-TW';
+    if (parts.includes('hans')) return 'zh-CN';
+    return parts.some(part => ['tw', 'hk', 'mo'].includes(part)) ? 'zh-TW' : 'zh-CN';
+  }
+  if (Object.hasOwn(messages, base)) return base;
+}
+
+function detectLanguage(preferences, language) {
+  const primary = preferences?.[0] || language;
+  return matchLanguage(primary) || 'en';
+}
+
+if (typeof module !== 'undefined') module.exports = { messages, matchLanguage, detectLanguage };
+</script>
+<script>
+'use strict';
+
+const el = id => document.getElementById(id);
+const LANG_KEY = 'face-to-face.language';
+const STATE_KEY = 'face-to-face.state';
+const SCHEMA_VERSION = 1;
+const MAX_STROKES = 240;
+const MAX_POINTS_PER_STROKE = 1200;
+const MAX_TEXT_LEN = 2000;
+const OFFICIAL_URL = 'https://peterkuo.github.io/face-to-face/';
+
+// Global error escape hatch so users never stare at a frozen screen.
+function showErrorBanner() {
+  const banner = el('errorBanner');
+  if (banner) banner.hidden = false;
+}
+window.addEventListener('error', showErrorBanner);
+window.addEventListener('unhandledrejection', showErrorBanner);
+
+// Storage helpers strictly use getItem/setItem/removeItem for history.mjs isolation.
+function readStorage(key) {
+  try {
+    return localStorage.getItem(key);
+  } catch {
+    return null;
+  }
+}
+
+function writeStorage(key, value) {
+  try {
+    localStorage.setItem(key, value);
+  } catch { /* ignore quota or private mode */ }
+}
+
+function removeStorage(key) {
+  try {
+    localStorage.removeItem(key);
+  } catch { /* ignore */ }
+}
+
+function defaultState() {
+  return {
+    schemaVersion: SCHEMA_VERSION,
+    theme: 'light',
+    mainMode: 'board',
+    boardMode: 'write',
+    strokeWidth: 'med',
+    wakeLock: false,
+    text: '',
+    strokes: [],
+    srcAspect: 1.5
+  };
+}
+
+function sanitizeStrokes(raw) {
+  if (!Array.isArray(raw)) return [];
+  const out = [];
+  for (const s of raw.slice(-MAX_STROKES)) {
+    if (!s || !Array.isArray(s.pts) || s.pts.length === 0) continue;
+    const w = s.w === 'thin' || s.w === 'bold' ? s.w : 'med';
+    const pts = [];
+    for (const p of s.pts.slice(0, MAX_POINTS_PER_STROKE)) {
+      if (!Array.isArray(p) || p.length < 2) continue;
+      const x = Number(p[0]);
+      const y = Number(p[1]);
+      if (Number.isFinite(x) && Number.isFinite(y)) {
+        pts.push([Math.max(0, Math.min(1, x)), Math.max(0, Math.min(1, y))]);
+      }
+    }
+    if (pts.length > 0) out.push({ w, pts });
+  }
+  return out;
+}
+
+function loadState() {
+  const base = defaultState();
+  const raw = readStorage(STATE_KEY);
+  if (!raw) return base;
+  try {
+    const parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== 'object') return base;
+    if (parsed.theme === 'dark' || parsed.theme === 'light') base.theme = parsed.theme;
+    if (parsed.mainMode === 'board' || parsed.mainMode === 'calc') base.mainMode = parsed.mainMode;
+    if (parsed.boardMode === 'write' || parsed.boardMode === 'type') base.boardMode = parsed.boardMode;
+    if (parsed.strokeWidth === 'thin' || parsed.strokeWidth === 'med' || parsed.strokeWidth === 'bold') {
+      base.strokeWidth = parsed.strokeWidth;
+    }
+    if (typeof parsed.wakeLock === 'boolean') base.wakeLock = parsed.wakeLock;
+    if (typeof parsed.text === 'string') base.text = parsed.text.slice(0, MAX_TEXT_LEN);
+    if (typeof parsed.srcAspect === 'number' && Number.isFinite(parsed.srcAspect) && parsed.srcAspect > 0.2 && parsed.srcAspect < 8) {
+      base.srcAspect = parsed.srcAspect;
+    }
+    base.strokes = sanitizeStrokes(parsed.strokes);
+    return base;
+  } catch {
+    return base;
+  }
+}
+
+const state = loadState();
+let flipped = false;
+let clearUndoBackup = null; // { kind: 'write'|'type', data }
+let saveTimer = null;
+let toastTimer = null;
+let wakeSentinel = null;
+
+function persistState(immediate = false) {
+  const write = () => {
+    saveTimer = null;
+    const payload = JSON.stringify({
+      schemaVersion: SCHEMA_VERSION,
+      theme: state.theme,
+      mainMode: state.mainMode,
+      boardMode: state.boardMode,
+      strokeWidth: state.strokeWidth,
+      wakeLock: state.wakeLock,
+      text: state.text.slice(0, MAX_TEXT_LEN),
+      strokes: state.strokes.slice(-MAX_STROKES),
+      srcAspect: state.srcAspect
+    });
+    writeStorage(STATE_KEY, payload);
+  };
+  if (immediate) {
+    if (saveTimer) clearTimeout(saveTimer);
+    write();
+    return;
+  }
+  if (saveTimer) clearTimeout(saveTimer);
+  saveTimer = setTimeout(write, 160);
+}
+
+// Language setup
+const language = el('language');
+const dialog = document.querySelector('dialog');
+let choice = matchLanguage(new URLSearchParams(location.search).get('lang'));
+choice ||= matchLanguage(readStorage(LANG_KEY));
+if (el('version')) el('version').textContent = RELEASE + ' · Beta';
+
+language.add(new Option('', 'auto'));
+for (const [code, text] of Object.entries(messages)) {
+  language.add(new Option(text.name, code));
+}
+
+function currentLang() {
+  return choice || detectLanguage(navigator.languages, navigator.language);
+}
+
+// Safe inline **bold** renderer (zero innerHTML).
+function appendFormattedParagraph(container, text) {
+  const p = document.createElement('p');
+  const parts = String(text || '').split(/(\*\*[^*]+\*\*)/g);
+  for (const part of parts) {
+    if (part.startsWith('**') && part.endsWith('**') && part.length > 4) {
+      const strong = document.createElement('strong');
+      strong.textContent = part.slice(2, -2);
+      p.append(strong);
+    } else if (part) {
+      p.append(document.createTextNode(part));
+    }
+  }
+  container.append(p);
+}
+
+function showToast(msg) {
+  const toast = el('toast');
+  if (!toast) return;
+  toast.textContent = msg;
+  toast.hidden = false;
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => {
+    toast.hidden = true;
+  }, 1800);
+}
+
+function translate() {
+  const code = currentLang();
+  const t = messages[code];
+  document.documentElement.lang = code;
+  document.documentElement.dir = code === 'ar' ? 'rtl' : 'ltr';
+  document.title = t.appTitle;
+  const appleTitle = document.querySelector('meta[name="apple-mobile-web-app-title"]');
+  if (appleTitle) appleTitle.setAttribute('content', t.appTitle);
+
+  language.options[0].textContent = t.auto;
+  language.value = choice || 'auto';
+
+  for (const node of document.querySelectorAll('[data-text]')) {
+    const key = node.dataset.text;
+    if (t[key]) node.textContent = t[key];
+  }
+
+  el('language').setAttribute('aria-label', t.language);
+  el('help').setAttribute('aria-label', t.help);
+  el('close').setAttribute('aria-label', t.close);
+  el('themeToggle').setAttribute('aria-label', t.themeSwitch);
+  el('flipToggle').setAttribute('aria-label', t.flipSides);
+  el('clearBtn').setAttribute('aria-label', t.clear);
+  el('typeInput').setAttribute('placeholder', t.typePlaceholder);
+  el('typeInput').setAttribute('aria-label', t.typeMessage);
+  el('drawCanvas').setAttribute('aria-label', t.drawingPad);
+  el('kBack').setAttribute('aria-label', t.backspace);
+
+  const facingPane = document.querySelector('.pane-top');
+  const bottomPane = document.querySelector('.pane-bottom');
+  if (facingPane) facingPane.setAttribute('aria-label', t.facingView);
+  if (bottomPane) bottomPane.setAttribute('aria-label', t.yourInput);
+  const hinge = document.querySelector('.hinge');
+  if (hinge) hinge.setAttribute('aria-label', t.slateControls);
+  const segGroup = document.querySelector('.seg-group');
+  if (segGroup) segGroup.setAttribute('aria-label', t.modeGroup);
+  const chipGroup = document.querySelector('.chip-group');
+  if (chipGroup) chipGroup.setAttribute('aria-label', t.inputMethod);
+  const bargainRow = document.querySelector('.bargain-row');
+  if (bargainRow) bargainRow.setAttribute('aria-label', t.quickDiscounts);
+
+  // Render R034 formatted guide paragraphs
+  const guideBody = el('guideBody');
+  if (guideBody) {
+    guideBody.replaceChildren();
+    for (const k of ['guideP1', 'guideP2', 'guideP3', 'guideP4']) {
+      appendFormattedParagraph(guideBody, t[k]);
+    }
+  }
+
+  // Wake lock button text
+  el('prefWakeLock').textContent = state.wakeLock ? t.on : t.off;
+
+  const fb = el('feedback');
+  if (fb) {
+    const ver = typeof RELEASE === 'string' ? RELEASE : '';
+    const params = new URLSearchParams({ app: 'face-to-face', v: ver, lang: code });
+    fb.setAttribute('href', 'https://peterkuo.github.io/webApps/feedback/?' + params.toString());
+  }
+}
+
+language.onchange = () => {
+  choice = matchLanguage(language.value);
+  if (choice) writeStorage(LANG_KEY, choice);
+  else removeStorage(LANG_KEY);
+  if (location.protocol !== 'file:') {
+    const url = new URL(location.href);
+    url.searchParams.delete('lang');
+    history.replaceState(null, '', url);
+  }
+  translate();
+};
+
+window.addEventListener('languagechange', () => {
+  if (!choice) translate();
+});
+
+// Error banner buttons
+el('errorReload').onclick = () => history.go(0);
+el('errorReset').onclick = () => {
+  removeStorage(STATE_KEY);
+  removeStorage(LANG_KEY);
+  history.go(0);
+};
+
+// Help dialog & Share (R053: personal real-time tool -> inside Help top)
+el('help').onclick = () => {
+  if (!dialog.open) dialog.showModal();
+};
+
+document.addEventListener('keydown', event => {
+  const tag = document.activeElement?.tagName;
+  const typing = tag === 'TEXTAREA' || tag === 'INPUT' || tag === 'SELECT';
+  if (event.key === '?' && !event.ctrlKey && !event.metaKey && !typing) {
+    if (!dialog.open) {
+      event.preventDefault();
+      dialog.showModal();
+    }
+    return;
+  }
+  if (event.key === 'Escape' && dialog.open) {
+    dialog.close();
+    return;
+  }
+  if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !event.shiftKey) {
+    if (state.mainMode === 'board' && state.boardMode === 'write' && !dialog.open) {
+      event.preventDefault();
+      performUndo();
+    }
+    return;
+  }
+  if (state.mainMode === 'calc' && !dialog.open && !event.ctrlKey && !event.metaKey && !event.altKey) {
+    const k = event.key;
+    if (/^[0-9]$/.test(k)) { event.preventDefault(); calcDigit(k); }
+    else if (k === '.') { event.preventDefault(); calcDot(); }
+    else if (k === '+') { event.preventDefault(); calcOp('+'); }
+    else if (k === '-') { event.preventDefault(); calcOp('−'); }
+    else if (k === '*') { event.preventDefault(); calcOp('×'); }
+    else if (k === '/') { event.preventDefault(); calcOp('÷'); }
+    else if (k === '%') { event.preventDefault(); calcPercent(); }
+    else if (k === 'Enter' || k === '=') { event.preventDefault(); calcEquals(); }
+    else if (k === 'Backspace') { event.preventDefault(); calcBack(); }
+    else if (k === 'Delete') { event.preventDefault(); calcClearAll(); }
+  }
+});
+
+async function shareOfficialUrl() {
+  const t = messages[currentLang()];
+  const shareUrl = location.protocol === 'file:' ? OFFICIAL_URL : (location.origin + location.pathname);
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: t.appTitle, url: shareUrl });
+      return;
+    }
+  } catch (err) {
+    if (err && err.name === 'AbortError') return;
+  }
+  try {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      await navigator.clipboard.writeText(shareUrl);
+      showToast(t.copied);
+      return;
+    }
+  } catch { /* fallback below */ }
+  const tmp = document.createElement('textarea');
+  tmp.value = shareUrl;
+  tmp.setAttribute('readonly', '');
+  tmp.style.position = 'fixed';
+  tmp.style.opacity = '0';
+  document.body.append(tmp);
+  tmp.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch {}
+  tmp.remove();
+  showToast(ok ? t.copied : t.shareFailed);
+}
+el('shareApp').onclick = shareOfficialUrl;
+
+// Theme
+function applyTheme(theme) {
+  state.theme = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.dataset.theme = state.theme;
+  const isDark = state.theme === 'dark';
+  el('themeToggle').setAttribute('aria-pressed', String(isDark));
+  el('themeIconMoon').toggleAttribute('hidden', isDark);
+  el('themeIconSun').toggleAttribute('hidden', !isDark);
+  el('prefThemeLight').setAttribute('aria-pressed', String(!isDark));
+  el('prefThemeDark').setAttribute('aria-pressed', String(isDark));
+  const metaTheme = document.querySelector('meta[name="theme-color"]');
+  if (metaTheme) metaTheme.setAttribute('content', isDark ? '#0c0e10' : '#ebe7de');
+  renderCanvases();
+}
+
+el('themeToggle').onclick = () => {
+  applyTheme(state.theme === 'dark' ? 'light' : 'dark');
+  persistState(true);
+};
+el('prefThemeLight').onclick = () => {
+  applyTheme('light');
+  persistState(true);
+};
+el('prefThemeDark').onclick = () => {
+  applyTheme('dark');
+  persistState(true);
+};
+
+// Stroke width preference
+function applyStrokeWidth(w) {
+  state.strokeWidth = w === 'thin' || w === 'bold' ? w : 'med';
+  el('strokeThin').setAttribute('aria-pressed', String(state.strokeWidth === 'thin'));
+  el('strokeMed').setAttribute('aria-pressed', String(state.strokeWidth === 'med'));
+  el('strokeBold').setAttribute('aria-pressed', String(state.strokeWidth === 'bold'));
+}
+el('strokeThin').onclick = () => { applyStrokeWidth('thin'); persistState(true); };
+el('strokeMed').onclick = () => { applyStrokeWidth('med'); persistState(true); };
+el('strokeBold').onclick = () => { applyStrokeWidth('bold'); persistState(true); };
+
+// Optional Screen Wake Lock (strictly NO silent audio)
+const wakeRow = el('wakeRow');
+const wakeSupported = typeof navigator !== 'undefined' && 'wakeLock' in navigator && typeof navigator.wakeLock?.request === 'function';
+if (wakeSupported && wakeRow) wakeRow.hidden = false;
+
+async function syncWakeLock() {
+  if (!wakeSupported) return;
+  if (!state.wakeLock || document.visibilityState !== 'visible') {
+    if (wakeSentinel) {
+      try { await wakeSentinel.release(); } catch {}
+      wakeSentinel = null;
+    }
+    return;
+  }
+  if (wakeSentinel) return;
+  try {
+    wakeSentinel = await navigator.wakeLock.request('screen');
+    wakeSentinel.addEventListener('release', () => { wakeSentinel = null; });
+  } catch { /* permission or battery saver denied; stay silent */ }
+}
+
+el('prefWakeLock').onclick = () => {
+  state.wakeLock = !state.wakeLock;
+  el('prefWakeLock').setAttribute('aria-pressed', String(state.wakeLock));
+  el('prefWakeLock').textContent = state.wakeLock ? messages[currentLang()].on : messages[currentLang()].off;
+  syncWakeLock();
+  persistState(true);
+};
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') syncWakeLock();
+});
+
+// Flip sides (180° shell swap)
+el('flipToggle').onclick = () => {
+  flipped = !flipped;
+  el('slateShell').classList.toggle('is-flipped', flipped);
+  el('flipToggle').setAttribute('aria-pressed', String(flipped));
+};
+
+// Mode switching
+function syncModeUI() {
+  const isBoard = state.mainMode === 'board';
+  const isWrite = state.boardMode === 'write';
+  const shell = el('slateShell');
+  shell.dataset.mode = state.mainMode;
+  shell.dataset.board = state.boardMode;
+
+  el('modeBoard').setAttribute('aria-pressed', String(isBoard));
+  el('modeCalc').setAttribute('aria-pressed', String(!isBoard));
+  el('subWrite').setAttribute('aria-pressed', String(isWrite));
+  el('subType').setAttribute('aria-pressed', String(!isWrite));
+
+  el('bottomBoardView').hidden = !isBoard;
+  el('bottomCalcView').hidden = isBoard;
+
+  el('drawWrap').hidden = !isWrite;
+  el('typeWrap').hidden = isWrite;
+
+  el('topWriteView').hidden = !(isBoard && isWrite);
+  el('topTypeView').hidden = !(isBoard && !isWrite);
+  el('topCalcView').hidden = isBoard;
+
+  updateUndoButton();
+  if (isBoard && isWrite) {
+    requestAnimationFrame(() => {
+      resizeCanvases();
+      renderCanvases();
+    });
+  } else if (isBoard && !isWrite) {
+    requestAnimationFrame(fitMirrorText);
+  }
+}
+
+el('modeBoard').onclick = () => {
+  state.mainMode = 'board';
+  syncModeUI();
+  persistState(true);
+};
+el('modeCalc').onclick = () => {
+  state.mainMode = 'calc';
+  syncModeUI();
+  persistState(true);
+};
+el('subWrite').onclick = () => {
+  state.boardMode = 'write';
+  syncModeUI();
+  persistState(true);
+};
+el('subType').onclick = () => {
+  state.boardMode = 'type';
+  syncModeUI();
+  persistState(true);
+  el('typeInput').focus({ preventScroll: true });
+};
+
+// Handwriting Engine (Aspect-preserving vector mirror!)
+const drawCanvas = el('drawCanvas');
+const mirrorCanvas = el('mirrorCanvas');
+const drawCtx = drawCanvas.getContext('2d');
+const mirrorCtx = mirrorCanvas.getContext('2d');
+let activeStroke = null;
+let drawRect = { w: 1, h: 1 };
+let mirrorRect = { w: 1, h: 1 };
+
+function strokeRadiusRatio(w) {
+  if (w === 'thin') return 0.011;
+  if (w === 'bold') return 0.032;
+  return 0.019;
+}
+
+function sizeCanvas(canvas, ctx) {
+  const rect = canvas.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return { w: 0, h: 0 };
+  const dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const targetW = Math.round(rect.width * dpr);
+  const targetH = Math.round(rect.height * dpr);
+  if (canvas.width !== targetW || canvas.height !== targetH) {
+    canvas.width = targetW;
+    canvas.height = targetH;
+  }
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  return { w: rect.width, h: rect.height };
+}
+
+function resizeCanvases() {
+  const d = sizeCanvas(drawCanvas, drawCtx);
+  if (d.w > 0 && d.h > 0) {
+    drawRect = d;
+    state.srcAspect = d.w / d.h;
+  }
+  const m = sizeCanvas(mirrorCanvas, mirrorCtx);
+  if (m.w > 0 && m.h > 0) {
+    mirrorRect = m;
+  }
+}
+
+function drawStrokeList(ctx, boxW, boxH, srcW, srcH, strokes, color) {
+  ctx.clearRect(0, 0, boxW, boxH);
+  if (!strokes.length || boxW <= 0 || boxH <= 0) return;
+
+  // Aspect-fit drawing area centered inside target canvas so circles stay circular.
+  const srcRatio = srcW / srcH;
+  const dstRatio = boxW / boxH;
+  let drawW = boxW, drawH = boxH, offX = 0, offY = 0;
+  if (srcRatio > dstRatio) {
+    drawH = boxW / srcRatio;
+    offY = (boxH - drawH) / 2;
+  } else {
+    drawW = boxH * srcRatio;
+    offX = (boxW - drawW) / 2;
+  }
+  const baseUnit = Math.min(drawW, drawH);
+
+  ctx.strokeStyle = color;
+  ctx.fillStyle = color;
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+
+  for (const stroke of strokes) {
+    const pts = stroke.pts;
+    if (!pts.length) continue;
+    const lw = Math.max(2.4, Math.min(18, baseUnit * strokeRadiusRatio(stroke.w)));
+    ctx.lineWidth = lw;
+
+    const px = i => offX + pts[i][0] * drawW;
+    const py = i => offY + pts[i][1] * drawH;
+
+    if (pts.length === 1) {
+      ctx.beginPath();
+      ctx.arc(px(0), py(0), lw / 2, 0, Math.PI * 2);
+      ctx.fill();
+      continue;
+    }
+
+    ctx.beginPath();
+    ctx.moveTo(px(0), py(0));
+    if (pts.length === 2) {
+      ctx.lineTo(px(1), py(1));
+    } else {
+      for (let i = 1; i < pts.length - 1; i++) {
+        const mx = (px(i) + px(i + 1)) / 2;
+        const my = (py(i) + py(i + 1)) / 2;
+        ctx.quadraticCurveTo(px(i), py(i), mx, my);
+      }
+      ctx.lineTo(px(pts.length - 1), py(pts.length - 1));
+    }
+    ctx.stroke();
+  }
+}
+
+function renderCanvases() {
+  const empty = state.strokes.length === 0;
+  el('drawHint').hidden = !empty;
+  el('mirrorWriteHint').hidden = !empty;
+  if (state.mainMode !== 'board' || state.boardMode !== 'write') return;
+  if (drawRect.w <= 1 || mirrorRect.w <= 1) resizeCanvases();
+  const ink = getComputedStyle(document.documentElement).getPropertyValue('--ink').trim() || '#17191b';
+  drawStrokeList(drawCtx, drawRect.w, drawRect.h, state.srcAspect, 1, state.strokes, ink);
+  drawStrokeList(mirrorCtx, mirrorRect.w, mirrorRect.h, state.srcAspect, 1, state.strokes, ink);
+}
+
+function pointerNorm(event) {
+  const rect = drawCanvas.getBoundingClientRect();
+  const x = rect.width > 0 ? (event.clientX - rect.left) / rect.width : 0;
+  const y = rect.height > 0 ? (event.clientY - rect.top) / rect.height : 0;
+  return [
+    Math.max(0, Math.min(1, Math.round(x * 10000) / 10000)),
+    Math.max(0, Math.min(1, Math.round(y * 10000) / 10000))
+  ];
+}
+
+drawCanvas.addEventListener('pointerdown', event => {
+  if (event.button !== 0 && event.pointerType === 'mouse') return;
+  event.preventDefault();
+  drawCanvas.setPointerCapture(event.pointerId);
+  resizeCanvases();
+  clearUndoBackup = null;
+  const pt = pointerNorm(event);
+  activeStroke = { w: state.strokeWidth, pts: [pt] };
+  state.strokes.push(activeStroke);
+  if (state.strokes.length > MAX_STROKES) state.strokes.shift();
+  updateUndoButton();
+  renderCanvases();
+});
+
+drawCanvas.addEventListener('pointermove', event => {
+  if (!activeStroke) return;
+  event.preventDefault();
+  const pt = pointerNorm(event);
+  const last = activeStroke.pts[activeStroke.pts.length - 1];
+  if (!last || Math.hypot(pt[0] - last[0], pt[1] - last[1]) >= 0.004) {
+    if (activeStroke.pts.length < MAX_POINTS_PER_STROKE) {
+      activeStroke.pts.push(pt);
+      renderCanvases();
+    }
+  }
+});
+
+function finishStroke(event) {
+  if (!activeStroke) return;
+  if (event && drawCanvas.hasPointerCapture?.(event.pointerId)) {
+    try { drawCanvas.releasePointerCapture(event.pointerId); } catch {}
+  }
+  activeStroke = null;
+  persistState();
+}
+drawCanvas.addEventListener('pointerup', finishStroke);
+drawCanvas.addEventListener('pointercancel', finishStroke);
+
+// Type mirroring with crisp auto-fit font sizing
+const typeInput = el('typeInput');
+const mirrorText = el('mirrorText');
+typeInput.value = state.text;
+
+function fitMirrorText() {
+  mirrorText.textContent = state.text;
+  const box = el('topTypeView');
+  if (box.hidden) return;
+  const cs = getComputedStyle(box);
+  const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0);
+  const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0);
+  const maxH = Math.max(24, box.clientHeight - padY - 4);
+  const maxW = Math.max(40, box.clientWidth - padX);
+  if (!state.text.trim()) {
+    mirrorText.style.fontSize = '1.1rem';
+    mirrorText.style.opacity = '0.45';
+    mirrorText.textContent = '180°';
+    return;
+  }
+  mirrorText.style.opacity = '1';
+  mirrorText.style.width = '100%';
+  let lo = 16;
+  let hi = Math.min(120, Math.round(maxH * 0.72));
+  let best = lo;
+  while (lo <= hi) {
+    const mid = (lo + hi) >> 1;
+    mirrorText.style.fontSize = mid + 'px';
+    if (mirrorText.scrollHeight <= maxH && mirrorText.scrollWidth <= maxW + 1) {
+      best = mid;
+      lo = mid + 1;
+    } else {
+      hi = mid - 1;
+    }
+  }
+  mirrorText.style.fontSize = best + 'px';
+}
+
+typeInput.addEventListener('input', () => {
+  if (typeInput.value.length > MAX_TEXT_LEN) {
+    typeInput.value = typeInput.value.slice(0, MAX_TEXT_LEN);
+  }
+  clearUndoBackup = null;
+  state.text = typeInput.value;
+  updateUndoButton();
+  fitMirrorText();
+  persistState();
+});
+
+// Undo & Clear
+function updateUndoButton() {
+  const canUndo =
+    (state.boardMode === 'write' && (state.strokes.length > 0 || clearUndoBackup?.kind === 'write')) ||
+    (state.boardMode === 'type' && clearUndoBackup?.kind === 'type');
+  el('undoBtn').disabled = !canUndo;
+}
+
+function performUndo() {
+  if (state.mainMode !== 'board') return;
+  if (state.boardMode === 'write') {
+    if (state.strokes.length === 0 && clearUndoBackup?.kind === 'write') {
+      state.strokes = clearUndoBackup.data;
+      clearUndoBackup = null;
+    } else if (state.strokes.length > 0) {
+      state.strokes.pop();
+    }
+    renderCanvases();
+    updateUndoButton();
+    persistState(true);
+    return;
+  }
+  if (state.boardMode === 'type' && clearUndoBackup?.kind === 'type') {
+    state.text = clearUndoBackup.data;
+    typeInput.value = state.text;
+    clearUndoBackup = null;
+    fitMirrorText();
+    updateUndoButton();
+    persistState(true);
+  }
+}
+el('undoBtn').onclick = performUndo;
+
+el('clearBtn').onclick = () => {
+  const t = messages[currentLang()];
+  if (state.mainMode === 'calc') {
+    calcClearAll();
+    showToast(t.cleared);
+    return;
+  }
+  if (state.boardMode === 'write') {
+    if (state.strokes.length > 0) {
+      clearUndoBackup = { kind: 'write', data: state.strokes.slice() };
+      state.strokes = [];
+      renderCanvases();
+      updateUndoButton();
+      persistState(true);
+      showToast(t.cleared);
+    }
+    return;
+  }
+  if (state.text.length > 0) {
+    clearUndoBackup = { kind: 'type', data: state.text };
+    state.text = '';
+    typeInput.value = '';
+    fitMirrorText();
+    updateUndoButton();
+    persistState(true);
+    showToast(t.cleared);
+  }
+};
+
+// Calculator & Bargaining Engine
+let calc = {
+  entry: '0',
+  acc: null,
+  op: null,
+  expr: '',
+  resetNext: false,
+  error: false
+};
+
+function cleanNumber(n) {
+  if (!Number.isFinite(n)) return null;
+  const rounded = Math.round(n * 1e10) / 1e10;
+  if (Math.abs(rounded) >= 1e13) return rounded;
+  return rounded === 0 ? 0 : rounded;
+}
+
+function formatNumberStr(raw) {
+  if (raw === '—') return '—';
+  const neg = raw.startsWith('-');
+  const abs = neg ? raw.slice(1) : raw;
+  if (abs.includes('e') || abs.includes('E')) return raw;
+  const [intPart, fracPart] = abs.split('.');
+  const formattedInt = intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+  return (neg ? '−' : '') + formattedInt + (fracPart !== undefined ? '.' + fracPart : '');
+}
+
+function numberToEntry(n) {
+  const clean = cleanNumber(n);
+  if (clean === null) return '—';
+  if (Math.abs(clean) >= 1e12) return clean.toExponential(4).replace(/\.?0+e/, 'e');
+  return String(clean);
+}
+
+function compute(a, b, op) {
+  switch (op) {
+    case '+': return cleanNumber(a + b);
+    case '−': return cleanNumber(a - b);
+    case '×': return cleanNumber(a * b);
+    case '÷': return b === 0 ? null : cleanNumber(a / b);
+    default: return cleanNumber(b);
+  }
+}
+
+function renderCalc() {
+  const shown = formatNumberStr(calc.entry);
+  el('calcValue').textContent = shown;
+  el('mirrorCalcValue').textContent = shown;
+  el('calcExpr').textContent = calc.expr;
+  el('mirrorCalcExpr').textContent = calc.expr;
+}
+
+function calcDigit(d) {
+  if (calc.error || calc.resetNext) {
+    calc.entry = d;
+    calc.resetNext = false;
+    calc.error = false;
+    if (!calc.op) calc.expr = '';
+  } else if (calc.entry === '0') {
+    calc.entry = d;
+  } else if (calc.entry.replace('-', '').replace('.', '').length < 12) {
+    calc.entry += d;
+  }
+  renderCalc();
+}
+
+function calcDot() {
+  if (calc.error || calc.resetNext) {
+    calc.entry = '0.';
+    calc.resetNext = false;
+    calc.error = false;
+    if (!calc.op) calc.expr = '';
+  } else if (!calc.entry.includes('.')) {
+    calc.entry += '.';
+  }
+  renderCalc();
+}
+
+function calcBack() {
+  if (calc.error) {
+    calcClearAll();
+    return;
+  }
+  if (calc.resetNext) return;
+  if (calc.entry.length <= 1 || (calc.entry.length === 2 && calc.entry.startsWith('-'))) {
+    calc.entry = '0';
+  } else {
+    calc.entry = calc.entry.slice(0, -1);
+  }
+  renderCalc();
+}
+
+function calcClearAll() {
+  calc = { entry: '0', acc: null, op: null, expr: '', resetNext: false, error: false };
+  renderCalc();
+}
+
+function calcOp(op) {
+  if (calc.error) {
+    calcClearAll();
+    return;
+  }
+  const current = Number(calc.entry);
+  if (calc.acc !== null && calc.op && !calc.resetNext) {
+    const res = compute(calc.acc, current, calc.op);
+    if (res === null) {
+      calc.entry = '—';
+      calc.expr = '';
+      calc.acc = null;
+      calc.op = null;
+      calc.error = true;
+      renderCalc();
+      return;
+    }
+    calc.acc = res;
+    calc.entry = numberToEntry(res);
+  } else {
+    calc.acc = current;
+  }
+  calc.op = op;
+  calc.expr = formatNumberStr(numberToEntry(calc.acc)) + ' ' + op;
+  calc.resetNext = true;
+  renderCalc();
+}
+
+function calcEquals() {
+  if (calc.error || calc.acc === null || !calc.op) return;
+  const b = Number(calc.entry);
+  const res = compute(calc.acc, b, calc.op);
+  const leftStr = formatNumberStr(numberToEntry(calc.acc));
+  const rightStr = formatNumberStr(numberToEntry(b));
+  if (res === null) {
+    calc.entry = '—';
+    calc.expr = leftStr + ' ' + calc.op + ' ' + rightStr;
+    calc.error = true;
+  } else {
+    calc.entry = numberToEntry(res);
+    calc.expr = leftStr + ' ' + calc.op + ' ' + rightStr + ' =';
+  }
+  calc.acc = null;
+  calc.op = null;
+  calc.resetNext = true;
+  renderCalc();
+}
+
+function calcPercent() {
+  if (calc.error) return;
+  const n = Number(calc.entry);
+  const res = cleanNumber(n / 100);
+  calc.entry = numberToEntry(res);
+  calc.resetNext = true;
+  renderCalc();
+}
+
+function applyBargainFactor(label, fn) {
+  if (calc.error) return;
+  const orig = Number(calc.entry);
+  if (!Number.isFinite(orig)) return;
+  const next = cleanNumber(fn(orig));
+  if (next === null) return;
+  calc.expr = formatNumberStr(numberToEntry(orig)) + ' ' + label;
+  calc.entry = numberToEntry(next);
+  calc.acc = null;
+  calc.op = null;
+  calc.resetNext = true;
+  renderCalc();
+}
+
+for (const [id, digit] of [
+  ['k0', '0'], ['k1', '1'], ['k2', '2'], ['k3', '3'], ['k4', '4'],
+  ['k5', '5'], ['k6', '6'], ['k7', '7'], ['k8', '8'], ['k9', '9']
+]) {
+  el(id).onclick = () => calcDigit(digit);
+}
+el('kDot').onclick = calcDot;
+el('kBack').onclick = calcBack;
+el('kClear').onclick = calcClearAll;
+el('kPercent').onclick = calcPercent;
+el('kAdd').onclick = () => calcOp('+');
+el('kSub').onclick = () => calcOp('−');
+el('kMul').onclick = () => calcOp('×');
+el('kDiv').onclick = () => calcOp('÷');
+el('kEq').onclick = calcEquals;
+
+el('disc10').onclick = () => applyBargainFactor('−10%', n => n * 0.9);
+el('disc20').onclick = () => applyBargainFactor('−20%', n => n * 0.8);
+el('disc30').onclick = () => applyBargainFactor('−30%', n => n * 0.7);
+el('halfBtn').onclick = () => applyBargainFactor('÷2', n => n / 2);
+
+// Update guard for site.js (do not auto-reload while user has written notes or nonzero calc)
+function hasActiveContent() {
+  return state.strokes.length > 0 || state.text.trim().length > 0 || (calc.entry !== '0' && !calc.error);
+}
+window.hasActiveContent = hasActiveContent;
+
+// Resize observer for crisp canvases and auto-fitting mirrored text
+if (typeof ResizeObserver !== 'undefined') {
+  const ro = new ResizeObserver(() => {
+    if (state.mainMode === 'board' && state.boardMode === 'write') {
+      resizeCanvases();
+      renderCanvases();
+    } else if (state.mainMode === 'board' && state.boardMode === 'type') {
+      fitMirrorText();
+    }
+  });
+  ro.observe(el('slateShell'));
+}
+window.addEventListener('resize', () => {
+  if (state.mainMode === 'board' && state.boardMode === 'write') {
+    resizeCanvases();
+    renderCanvases();
+  } else if (state.mainMode === 'board' && state.boardMode === 'type') {
+    fitMirrorText();
+  }
+});
+
+// Boot
+translate();
+applyTheme(state.theme);
+applyStrokeWidth(state.strokeWidth);
+renderCalc();
+syncModeUI();
+fitMirrorText();
+syncWakeLock();
+</script>
+</body>
+</html>

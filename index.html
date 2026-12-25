@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="author" content="TaiOne">
+  <meta name="theme-color" content="#ebe7de">
+  <meta name="description" content="Face to Face — an offline 180-degree dual-sided slate and bargaining calculator for restaurants, travel, and across-the-table chats.">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Face to Face">
+  <meta property="og:description" content="Offline 180-degree dual-sided writing slate and bargaining calculator. Zero uploads, works flat on any table.">
+  <meta property="og:url" content="https://peterkuo.github.io/face-to-face/">
+  <meta property="og:image" content="https://peterkuo.github.io/face-to-face/icons/app-512.png">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Face to Face">
+  <title>Face to Face</title>
+  <!-- web:head -->
+  <link rel="manifest" href="./manifest.webmanifest">
+  <link rel="icon" href="./icons/app-192.png">
+  <link rel="apple-touch-icon" href="./icons/app-180.png">
+  <link rel="stylesheet" href="./style.css">
+  <script defer src="./version.js"></script>
+  <script defer src="./locales.js"></script>
+  <script defer src="./app.js"></script>
+  <script defer src="./site.js"></script>
+  <script defer src="./download.js"></script>
+  <script defer src="./versions.js"></script>
+  <!-- /web:head -->
+</head>
+<body>
+  <main class="device">
+    <header class="topbar">
+      <div class="brand-group">
+        <strong id="appTitle" data-text="appTitle">Face to Face</strong>
+        <span class="meta-ver" dir="ltr"><small id="version">v001 · Beta</small> <span class="meta-author">by TaiOne</span></span>
+      </div>
+      <div class="top-actions">
+        <select id="language" aria-label="Language"></select>
+        <button id="help" type="button" aria-label="Help" aria-haspopup="dialog">?</button>
+      </div>
+    </header>
+
+    <div id="errorBanner" class="error-banner" role="alert" hidden>
+      <span id="errorText" data-text="errorNotice">Something went wrong.</span>
+      <div class="error-actions">
+        <button id="errorReload" type="button" data-text="errorReload">Reload</button>
+        <button id="errorReset" type="button" data-text="errorReset">Reset</button>
+      </div>
+    </div>
+
+    <div id="slateShell" class="slate-shell" data-mode="board" data-board="write">
+      <!-- Top half: rotated 180° to face the person across the table -->
+      <section class="pane pane-top" aria-label="Facing view">
+        <div class="pane-rotated">
+          <div id="topWriteView" class="mirror-layer">
+            <canvas id="mirrorCanvas" aria-hidden="true"></canvas>
+            <span id="mirrorWriteHint" class="mirror-idle" aria-hidden="true">180°</span>
+          </div>
+          <div id="topTypeView" class="mirror-layer mirror-type-layer" hidden>
+            <div id="mirrorText" class="mirror-text" aria-live="polite"></div>
+          </div>
+          <div id="topCalcView" class="mirror-layer mirror-calc-layer" hidden>
+            <div id="mirrorCalcExpr" class="calc-expr" dir="ltr"></div>
+            <output id="mirrorCalcValue" class="calc-value mirror-value" dir="ltr">0</output>
+          </div>
+        </div>
+      </section>
+
+      <!-- Center physical hinge bar -->
+      <div class="hinge" role="toolbar" aria-label="Slate controls">
+        <div class="seg-group" role="group" aria-label="Mode">
+          <button id="modeBoard" type="button" class="seg-btn" aria-pressed="true">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 20h9"></path>
+              <path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"></path>
+            </svg>
+            <span data-text="modeBoard">Slate</span>
+          </button>
+          <button id="modeCalc" type="button" class="seg-btn" aria-pressed="false">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="4" y="3" width="16" height="18" rx="3"></rect>
+              <path d="M8 7h8"></path>
+              <path d="M8 12h2M14 12h2M8 16h2M14 16h2"></path>
+            </svg>
+            <span data-text="modeCalc">Calc</span>
+          </button>
+        </div>
+        <div class="hinge-actions">
+          <button id="themeToggle" type="button" class="icon-btn" aria-pressed="false" aria-label="Switch theme">
+            <svg id="themeIconMoon" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79Z"></path>
+            </svg>
+            <svg id="themeIconSun" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" hidden>
+              <circle cx="12" cy="12" r="4"></circle>
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41"></path>
+            </svg>
+          </button>
+          <button id="flipToggle" type="button" class="icon-btn" aria-pressed="false" aria-label="Flip sides">
+            <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M7 10V4l-3 3"></path>
+              <path d="M7 4l3 3"></path>
+              <path d="M17 14v6l-3-3"></path>
+              <path d="M17 20l3-3"></path>
+              <path d="M3 12h18"></path>
+            </svg>
+          </button>
+          <button id="clearBtn" type="button" class="icon-btn icon-clear" aria-label="Clear">
+            <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 6h18"></path>
+              <path d="M8 6V4h8v2"></path>
+              <path d="M6 6l1 14h10l1-14"></path>
+              <path d="M10 11v5M14 11v5"></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- Bottom half: your interactive area -->
+      <section class="pane pane-bottom" aria-label="Your input">
+        <!-- Board Mode -->
+        <div id="bottomBoardView" class="bottom-view bottom-board">
+          <div class="subbar">
+            <div class="chip-group" role="group" aria-label="Input method">
+              <button id="subWrite" type="button" class="chip-btn" aria-pressed="true">
+                <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M17 3a2.83 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5Z"></path>
+                </svg>
+                <span data-text="subWrite">Draw</span>
+              </button>
+              <button id="subType" type="button" class="chip-btn" aria-pressed="false">
+                <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M4 7V4h16v3"></path>
+                  <path d="M9 20h6"></path>
+                  <path d="M12 4v16"></path>
+                </svg>
+                <span data-text="subType">Type</span>
+              </button>
+            </div>
+            <button id="undoBtn" type="button" class="chip-btn chip-undo" disabled>
+              <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 14L4 9l5-5"></path>
+                <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+              </svg>
+              <span data-text="undo">Undo</span>
+            </button>
+          </div>
+          <div id="drawWrap" class="pad-wrap">
+            <canvas id="drawCanvas" aria-label="Drawing pad"></canvas>
+            <span id="drawHint" class="pad-hint" data-text="drawHint">Write here — mirrors 180° above</span>
+          </div>
+          <div id="typeWrap" class="pad-wrap type-wrap" hidden>
+            <textarea id="typeInput" rows="3" maxlength="2000" aria-label="Type message" placeholder="Type a short note or price…"></textarea>
+          </div>
+        </div>
+
+        <!-- Calculator / Bargaining Mode -->
+        <div id="bottomCalcView" class="bottom-view bottom-calc" hidden>
+          <div class="calc-readout">
+            <div id="calcExpr" class="calc-expr" dir="ltr"></div>
+            <output id="calcValue" class="calc-value" dir="ltr">0</output>
+          </div>
+          <div class="bargain-row" dir="ltr" role="group" aria-label="Quick discounts">
+            <button id="disc10" type="button" class="pill-btn">−10%</button>
+            <button id="disc20" type="button" class="pill-btn">−20%</button>
+            <button id="disc30" type="button" class="pill-btn">−30%</button>
+            <button id="halfBtn" type="button" class="pill-btn">÷2</button>
+          </div>
+          <div class="keypad" dir="ltr">
+            <button id="kClear" type="button" class="key key-op">AC</button>
+            <button id="kBack" type="button" class="key key-op" aria-label="Backspace">⌫</button>
+            <button id="kPercent" type="button" class="key key-op">%</button>
+            <button id="kDiv" type="button" class="key key-op">÷</button>
+
+            <button id="k7" type="button" class="key">7</button>
+            <button id="k8" type="button" class="key">8</button>
+            <button id="k9" type="button" class="key">9</button>
+            <button id="kMul" type="button" class="key key-op">×</button>
+
+            <button id="k4" type="button" class="key">4</button>
+            <button id="k5" type="button" class="key">5</button>
+            <button id="k6" type="button" class="key">6</button>
+            <button id="kSub" type="button" class="key key-op">−</button>
+
+            <button id="k1" type="button" class="key">1</button>
+            <button id="k2" type="button" class="key">2</button>
+            <button id="k3" type="button" class="key">3</button>
+            <button id="kAdd" type="button" class="key key-op">+</button>
+
+            <button id="k0" type="button" class="key key-zero">0</button>
+            <button id="kDot" type="button" class="key">.</button>
+            <button id="kEq" type="button" class="key key-eq">=</button>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  </main>
+
+  <dialog aria-labelledby="guide">
+    <form method="dialog" class="dialog-head">
+      <h2 id="guide" data-text="help">Help</h2>
+      <button id="close" aria-label="Close">×</button>
+    </form>
+
+    <button id="shareApp" type="button" class="share-btn">
+      <svg viewBox="0 0 24 24" width="17" height="17" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7"></path>
+        <polyline points="16 6 12 2 8 6"></polyline>
+        <line x1="12" y1="2" x2="12" y2="15"></line>
+      </svg>
+      <span data-text="shareApp">Share link</span>
+    </button>
+
+    <section class="help-prefs" aria-labelledby="prefsHeading">
+      <h3 id="prefsHeading" data-text="prefsTitle">Preferences</h3>
+      <div class="pref-row">
+        <span data-text="themeLabel">Slate finish</span>
+        <div class="pref-seg">
+          <button id="prefThemeLight" type="button" class="pref-btn" aria-pressed="true" data-text="themeLight">Warm stone</button>
+          <button id="prefThemeDark" type="button" class="pref-btn" aria-pressed="false" data-text="themeDark">Dark slate</button>
+        </div>
+      </div>
+      <div class="pref-row">
+        <span data-text="strokeLabel">Pen weight</span>
+        <div class="pref-seg">
+          <button id="strokeThin" type="button" class="pref-btn" aria-pressed="false" data-text="strokeThin">Fine</button>
+          <button id="strokeMed" type="button" class="pref-btn" aria-pressed="true" data-text="strokeMed">Medium</button>
+          <button id="strokeBold" type="button" class="pref-btn" aria-pressed="false" data-text="strokeBold">Bold</button>
+        </div>
+      </div>
+      <div id="wakeRow" class="pref-row" hidden>
+        <span data-text="wakeLabel">Keep screen awake</span>
+        <button id="prefWakeLock" type="button" class="pref-btn" aria-pressed="false" data-text="off">Off</button>
+      </div>
+    </section>
+
+    <section class="help-guide" aria-labelledby="guideHeading">
+      <h3 id="guideHeading" data-text="guideTitle">How to use</h3>
+      <div id="guideBody"></div>
+    </section>
+
+    <!-- web:install -->
+    <button id="update" type="button" data-text="checkUpdate" hidden>Check for updates and install</button>
+    <p data-text="browserUpdates"></p>
+    <span id="updateStatus" role="status"></span>
+    <a id="offline" href="./offline.html" download="face-to-face.html">
+      <span data-text="download">Download offline HTML</span> <small dir="ltr">Ctrl+S · ⌘S</small>
+    </a>
+    <p data-text="downloadHelp"></p>
+    <details id="versions">
+      <summary data-text="pastTitle">Version history</summary>
+      <div class="current-version"><span data-text="pastCurrent">Current version</span> <bdi id="activeVersion" dir="ltr"></bdi></div>
+      <p data-text="pastHint"></p>
+      <p id="versionNotice" role="status" hidden></p>
+      <ul id="pastVersions"></ul>
+      <button id="allVersions" type="button" data-text="pastAll" hidden>Show all versions</button>
+    </details>
+    <h3>iPhone / iPad</h3>
+    <p data-text="installApple"></p>
+    <h3>Android</h3>
+    <p data-text="installAndroid"></p>
+    <!-- /web:install -->
+    <footer>
+      <p data-text="author"></p>
+      <div class="footer-links">
+        <a id="moreApps" href="https://peterkuo.github.io/webApps/" target="_blank" rel="noopener noreferrer" data-text="moreApps">More apps by TaiOne ↗</a>
+        <a id="feedback" href="https://peterkuo.github.io/webApps/feedback/?app=face-to-face&amp;lang=en" target="_blank" rel="noopener noreferrer" data-text="feedback">Report issue / suggestion / wish</a>
+        <a href="./LICENSE" dir="ltr">© 2026 TaiOne · MIT License</a>
+      </div>
+    </footer>
+  </dialog>
+</body>
+</html>
