@@ -41,7 +41,16 @@ node tools/preview.mjs
 - 正式網址：`https://peterkuo.github.io/face-to-face/`
 
 ## 已測項目與結果、實機待測項目
-- 自動化測試（2026-12-25 全過）：
+- 自動化測試（2026-12-26 `v002` 全過）：
+  - 依 `docs/REVIEW.md` 完成關鍵 Bug 與 Top 3 修繕：
+    1. 修正 `#flipToggle` 翻轉 180° 後手寫座標反轉（`isShellRotated180()`＋`pointerNorm()` 反轉與 `getAspectBox` 映射）及 `resizeCanvases()` 縮放時覆寫 `state.srcAspect` 導致舊筆跡變形的 bug（僅於空畫布時更新，並於清除復原備份保留 `srcAspect`）。
+    2. 議價計算機補齊標準 `%` 運算（`1000 − 20 % = 800`）、套用議價快捷鍵前自動結算待算式（`500 + 300` 按 `−20%` 得 `640`）、加入計算機 Undo 歷史與 `#calcUndoBtn`（支援 `Ctrl/Cmd+Z`）；於計算機模式隱藏重複之中軸 `#clearBtn`，並以間距隔離 `#flipToggle` 與 `#clearBtn`；落地 `R098` Top Layer `popover="manual"` Toast 與 `R099` 3.6 秒可點擊 Undo。
+    3. 依 `R100` 與評審建議縮小多餘 `--top-gap`、避免 `390px` 頁首換行、將 `.seg-btn`／`.chip-btn`／橫向按鍵還原為 `≥ 44px` 觸控熱區、橫向左右並排取消 180° 倒立（翻轉改用 `row-reverse`），以及長文鏡像超出 `14px` 下限時自動啟用 `overflow-y: auto` 捲動不裁切。
+  - 已執行 `node tools/offline.mjs` 重建 `v002` 離線單檔。
+  - `node --test tools/verify.mjs`：19/19 PASS。
+  - `node C:\projects\webApp\webapp-kit\tools\stability-lint.mjs face-to-face`：0 error, 0 warn。
+  - `node C:\projects\webApp\webapp-kit\tools\stability-smoke.mjs face-to-face`：5/5 gates PASS。
+- 自動化測試（2026-12-25 `v001` 全過）：
   - `node --test tools/verify.mjs`：19/19 PASS（18 語系、雙快取隔離、離線單檔、歷史封存、GoatCounter 隔離、孤兒控件、`directory-names.json`）。
   - `node tools/stability-lint.mjs face-to-face`：0 error, 0 warn。
   - `node tools/stability-smoke.mjs face-to-face`：5/5 gates PASS。

@@ -32,7 +32,7 @@
     <header class="topbar">
       <div class="brand-group">
         <strong id="appTitle" data-text="appTitle">Face to Face</strong>
-        <span class="meta-ver" dir="ltr"><small id="version">v001 · Beta</small> <span class="meta-author">by TaiOne</span></span>
+        <span class="meta-ver" dir="ltr"><small id="version">v002 · Beta</small> <span class="meta-author">by TaiOne</span></span>
       </div>
       <div class="top-actions">
         <select id="language" aria-label="Language"></select>
@@ -156,8 +156,16 @@
         <!-- Calculator / Bargaining Mode -->
         <div id="bottomCalcView" class="bottom-view bottom-calc" hidden>
           <div class="calc-readout">
-            <div id="calcExpr" class="calc-expr" dir="ltr"></div>
-            <output id="calcValue" class="calc-value" dir="ltr">0</output>
+            <button id="calcUndoBtn" type="button" class="calc-undo-btn" aria-label="Undo" disabled>
+              <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 14L4 9l5-5"></path>
+                <path d="M20 20v-7a4 4 0 0 0-4-4H4"></path>
+              </svg>
+            </button>
+            <div class="calc-readout-text">
+              <div id="calcExpr" class="calc-expr" dir="ltr"></div>
+              <output id="calcValue" class="calc-value" dir="ltr">0</output>
+            </div>
           </div>
           <div class="bargain-row" dir="ltr" role="group" aria-label="Quick discounts">
             <button id="disc10" type="button" class="pill-btn">−10%</button>
@@ -194,7 +202,6 @@
       </section>
     </div>
 
-    <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
   </main>
 
   <dialog aria-labelledby="guide">
@@ -270,5 +277,9 @@
       </div>
     </footer>
   </dialog>
+  <div id="toast" class="toast" popover="manual" role="status" aria-live="polite">
+    <span id="toastText"></span>
+    <button id="toastUndo" type="button" class="toast-undo" data-text="undo" hidden>Undo</button>
+  </div>
 </body>
 </html>

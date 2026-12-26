@@ -15,7 +15,7 @@
   --shadow: 0 2px 18px rgba(23, 25, 27, 0.08);
   --radius: 14px;
   --tap-min: 44px;
-  --top-gap: 32px;
+  --top-gap: 8px;
   font: 100%/1.45 system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   background: var(--bg);
   color: var(--ink);
@@ -42,13 +42,13 @@
 
 @supports (height: 1svh) {
   :root {
-    --top-gap: clamp(24px, 3.8svh, 44px);
+    --top-gap: clamp(8px, 1.4svh, 14px);
   }
 }
 
 @media (max-height: 520px) {
   :root {
-    --top-gap: 12px;
+    --top-gap: 4px;
   }
 }
 
@@ -101,18 +101,20 @@ body {
 
 .brand-group {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   align-items: baseline;
-  column-gap: 8px;
-  row-gap: 1px;
+  column-gap: 6px;
   min-width: 0;
+  overflow: hidden;
 }
 
 .brand-group strong {
-  font-size: 1rem;
+  font-size: 0.98rem;
   font-weight: 700;
   letter-spacing: -0.01em;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   line-height: 1.2;
 }
 
@@ -175,10 +177,10 @@ button:not(:disabled):active {
 }
 
 #language {
-  min-width: max(7.4rem, 112px);
-  max-width: none;
-  font-size: 0.88rem;
-  padding-inline: 8px;
+  min-width: max(5.6rem, 90px);
+  max-width: 8.6rem;
+  font-size: 0.86rem;
+  padding-inline: 6px;
   white-space: nowrap;
   background: var(--surface);
   border: 1px solid var(--line);
@@ -329,6 +331,14 @@ button:not(:disabled):active {
   transition: none !important;
 }
 
+.mirror-text.is-scrollable {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  touch-action: pan-y;
+  text-align: start;
+  padding-inline: 4px;
+}
+
 .mirror-calc-layer {
   align-items: center;
   justify-content: center;
@@ -367,7 +377,7 @@ button:not(:disabled):active {
   align-items: center;
   justify-content: center;
   gap: 5px;
-  min-height: 40px;
+  min-height: 44px;
   min-width: 44px;
   padding: 6px 10px;
   border-radius: 10px;
@@ -422,6 +432,11 @@ button:not(:disabled):active {
 
 .icon-clear {
   color: var(--danger);
+  margin-inline-start: 8px;
+}
+
+.icon-clear[hidden] {
+  display: none;
 }
 
 /* Bottom Views */
@@ -456,7 +471,7 @@ button:not(:disabled):active {
   align-items: center;
   justify-content: center;
   gap: 5px;
-  min-height: 40px;
+  min-height: 44px;
   min-width: 44px;
   padding: 5px 11px;
   font-size: 0.85rem;
@@ -558,14 +573,37 @@ button:not(:disabled):active {
   flex: 0 0 auto;
   min-height: 62px;
   display: flex;
-  flex-direction: column;
-  justify-content: flex-end;
-  align-items: flex-end;
-  padding: 2px 8px;
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 2px 8px 2px 4px;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 12px;
   overflow: hidden;
+}
+
+.calc-undo-btn {
+  flex: 0 0 auto;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: transparent;
+  color: var(--ink-muted);
+  border-radius: 10px;
+}
+
+.calc-readout-text {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-end;
 }
 
 .calc-expr {
@@ -655,25 +693,56 @@ button:not(:disabled):active {
   font-weight: 700;
 }
 
-/* Non-shifting Toast */
-.toast {
+/* Top-Layer Non-shifting Toast (R098 + R099 Undo) */
+#toast {
   position: fixed;
-  left: 50%;
-  top: calc(env(safe-area-inset-top, 0px) + var(--top-gap) + 52px);
+  inset: auto auto calc(env(safe-area-inset-bottom, 0px) + 18px) 50%;
   transform: translateX(-50%);
-  padding: 7px 16px;
+  margin: 0;
+  padding: 8px 16px;
+  border: 0;
   border-radius: 999px;
   background: var(--ink);
   color: var(--surface);
-  font-size: 0.86rem;
+  font-size: 0.9rem;
   font-weight: 600;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.22);
+  max-width: min(92vw, 24rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.28);
   pointer-events: none;
-  z-index: 40;
+  opacity: 0;
+  transition: opacity 0.18s ease;
   white-space: nowrap;
 }
 
-.toast[hidden] {
+#toast:not(:popover-open):not(.show) {
+  display: none;
+}
+
+#toast:popover-open,
+#toast.show {
+  opacity: 1;
+}
+
+#toast.has-action {
+  pointer-events: auto;
+  padding: 4px 6px 4px 16px;
+}
+
+.toast-undo {
+  min-height: 36px;
+  min-width: 44px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.85rem;
+  font-weight: 700;
+}
+
+.toast-undo[hidden] {
   display: none;
 }
 
@@ -949,8 +1018,15 @@ pre {
     min-height: 360px;
     flex-direction: row;
   }
+  .slate-shell.is-flipped {
+    transform: none;
+    flex-direction: row-reverse;
+  }
   .pane-top {
     flex: 1 1 42%;
+  }
+  .pane-rotated {
+    transform: none;
   }
   .hinge {
     flex-direction: column;
@@ -968,6 +1044,10 @@ pre {
   .hinge-actions {
     flex-direction: column;
   }
+  .icon-clear {
+    margin-inline-start: 0;
+    margin-top: 8px;
+  }
   .pane-bottom {
     flex: 1.35 1 58%;
   }
@@ -979,18 +1059,29 @@ pre {
     min-height: 48px;
   }
   .keypad {
-    grid-template-rows: repeat(5, minmax(36px, 1fr));
+    grid-template-rows: repeat(5, minmax(44px, 1fr));
     gap: 4px;
   }
   .key,
   .pill-btn {
-    min-height: 36px;
+    min-height: 44px;
     font-size: 0.95rem;
   }
 }
 
 /* Narrow phone adjustments */
 @media (max-width: 390px) {
+  .brand-group strong {
+    font-size: 0.92rem;
+  }
+  .meta-ver {
+    font-size: 0.72rem;
+  }
+  #language {
+    min-width: 78px;
+    max-width: 6.4rem;
+    font-size: 0.82rem;
+  }
   .hinge {
     padding: 5px 6px;
     gap: 4px;
@@ -999,10 +1090,6 @@ pre {
     padding: 6px 8px;
     font-size: 0.84rem;
     gap: 4px;
-  }
-  .icon-btn {
-    width: 42px;
-    height: 42px;
   }
 }
 

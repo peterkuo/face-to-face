@@ -99,9 +99,11 @@ function loadState() {
 
 const state = loadState();
 let flipped = false;
-let clearUndoBackup = null; // { kind: 'write'|'type', data }
+let clearUndoBackup = null; // { kind: 'write'|'type', data, srcAspect? }
+let calcHistory = [];
 let saveTimer = null;
 let toastTimer = null;
+let toastUndoAction = null;
 let wakeSentinel = null;
 
 function persistState(immediate = false) {
@@ -161,15 +163,45 @@ function appendFormattedParagraph(container, text) {
   container.append(p);
 }
 
-function showToast(msg) {
+function hideToast() {
   const toast = el('toast');
   if (!toast) return;
-  toast.textContent = msg;
-  toast.hidden = false;
-  if (toastTimer) clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => {
-    toast.hidden = true;
-  }, 1800);
+  clearTimeout(toastTimer);
+  toastUndoAction = null;
+  toast.classList.remove('show', 'has-action');
+  const undoBtn = el('toastUndo');
+  if (undoBtn) undoBtn.hidden = true;
+  if (typeof toast.hidePopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+  }
+}
+
+function showToast(msg, options = {}) {
+  const toast = el('toast');
+  const textEl = el('toastText');
+  const undoBtn = el('toastUndo');
+  if (!toast) return;
+  clearTimeout(toastTimer);
+  const { durationMs = options.onUndo ? 3600 : 1800, onUndo = null } = options;
+  if (textEl) textEl.textContent = String(msg ?? '');
+  else toast.textContent = String(msg ?? '');
+  toastUndoAction = typeof onUndo === 'function' ? onUndo : null;
+  if (undoBtn) undoBtn.hidden = !toastUndoAction;
+  toast.classList.toggle('has-action', Boolean(toastUndoAction));
+  if (typeof toast.showPopover === 'function') {
+    try { if (toast.matches(':popover-open')) toast.hidePopover(); } catch {}
+    try { toast.showPopover(); } catch {}
+  }
+  toast.classList.add('show');
+  toastTimer = setTimeout(hideToast, durationMs);
+}
+
+if (el('toastUndo')) {
+  el('toastUndo').onclick = () => {
+    const fn = toastUndoAction;
+    hideToast();
+    if (fn) fn();
+  };
 }
 
 function translate() {
@@ -199,6 +231,7 @@ function translate() {
   el('typeInput').setAttribute('aria-label', t.typeMessage);
   el('drawCanvas').setAttribute('aria-label', t.drawingPad);
   el('kBack').setAttribute('aria-label', t.backspace);
+  if (el('calcUndoBtn')) el('calcUndoBtn').setAttribute('aria-label', t.undo);
 
   const facingPane = document.querySelector('.pane-top');
   const bottomPane = document.querySelector('.pane-bottom');
@@ -277,9 +310,14 @@ document.addEventListener('keydown', event => {
     return;
   }
   if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z' && !event.shiftKey) {
-    if (state.mainMode === 'board' && state.boardMode === 'write' && !dialog.open) {
-      event.preventDefault();
-      performUndo();
+    if (!dialog.open) {
+      if (state.mainMode === 'board' && state.boardMode === 'write') {
+        event.preventDefault();
+        performUndo();
+      } else if (state.mainMode === 'calc') {
+        event.preventDefault();
+        calcUndo();
+      }
     }
     return;
   }
@@ -430,6 +468,7 @@ function syncModeUI() {
   el('topWriteView').hidden = !(isBoard && isWrite);
   el('topTypeView').hidden = !(isBoard && !isWrite);
   el('topCalcView').hidden = isBoard;
+  el('clearBtn').hidden = !isBoard;
 
   updateUndoButton();
   if (isBoard && isWrite) {
@@ -497,7 +536,9 @@ function resizeCanvases() {
   const d = sizeCanvas(drawCanvas, drawCtx);
   if (d.w > 0 && d.h > 0) {
     drawRect = d;
-    state.srcAspect = d.w / d.h;
+    if (state.strokes.length === 0) {
+      state.srcAspect = d.w / d.h;
+    }
   }
   const m = sizeCanvas(mirrorCanvas, mirrorCtx);
   if (m.w > 0 && m.h > 0) {
@@ -505,12 +546,7 @@ function resizeCanvases() {
   }
 }
 
-function drawStrokeList(ctx, boxW, boxH, srcW, srcH, strokes, color) {
-  ctx.clearRect(0, 0, boxW, boxH);
-  if (!strokes.length || boxW <= 0 || boxH <= 0) return;
-
-  // Aspect-fit drawing area centered inside target canvas so circles stay circular.
-  const srcRatio = srcW / srcH;
+function getAspectBox(boxW, boxH, srcRatio) {
   const dstRatio = boxW / boxH;
   let drawW = boxW, drawH = boxH, offX = 0, offY = 0;
   if (srcRatio > dstRatio) {
@@ -520,6 +556,21 @@ function drawStrokeList(ctx, boxW, boxH, srcW, srcH, strokes, color) {
     drawW = boxH * srcRatio;
     offX = (boxW - drawW) / 2;
   }
+  return { offX, offY, drawW, drawH };
+}
+
+function isShellRotated180() {
+  if (!flipped) return false;
+  if (typeof matchMedia === 'function' && matchMedia('(max-height: 520px)').matches) return false;
+  return true;
+}
+
+function drawStrokeList(ctx, boxW, boxH, srcW, srcH, strokes, color) {
+  ctx.clearRect(0, 0, boxW, boxH);
+  if (!strokes.length || boxW <= 0 || boxH <= 0) return;
+
+  // Aspect-fit drawing area centered inside target canvas so circles stay circular.
+  const { offX, offY, drawW, drawH } = getAspectBox(boxW, boxH, srcW / srcH);
   const baseUnit = Math.min(drawW, drawH);
 
   ctx.strokeStyle = color;
@@ -572,8 +623,16 @@ function renderCanvases() {
 
 function pointerNorm(event) {
   const rect = drawCanvas.getBoundingClientRect();
-  const x = rect.width > 0 ? (event.clientX - rect.left) / rect.width : 0;
-  const y = rect.height > 0 ? (event.clientY - rect.top) / rect.height : 0;
+  if (rect.width <= 0 || rect.height <= 0) return [0, 0];
+  let lx = event.clientX - rect.left;
+  let ly = event.clientY - rect.top;
+  if (isShellRotated180()) {
+    lx = rect.width - lx;
+    ly = rect.height - ly;
+  }
+  const box = getAspectBox(rect.width, rect.height, state.srcAspect);
+  const x = box.drawW > 0 ? (lx - box.offX) / box.drawW : 0;
+  const y = box.drawH > 0 ? (ly - box.offY) / box.drawH : 0;
   return [
     Math.max(0, Math.min(1, Math.round(x * 10000) / 10000)),
     Math.max(0, Math.min(1, Math.round(y * 10000) / 10000))
@@ -633,14 +692,16 @@ function fitMirrorText() {
   const maxH = Math.max(24, box.clientHeight - padY - 4);
   const maxW = Math.max(40, box.clientWidth - padX);
   if (!state.text.trim()) {
+    mirrorText.classList.remove('is-scrollable');
     mirrorText.style.fontSize = '1.1rem';
     mirrorText.style.opacity = '0.45';
     mirrorText.textContent = '180°';
     return;
   }
+  mirrorText.classList.remove('is-scrollable');
   mirrorText.style.opacity = '1';
   mirrorText.style.width = '100%';
-  let lo = 16;
+  let lo = 14;
   let hi = Math.min(120, Math.round(maxH * 0.72));
   let best = lo;
   while (lo <= hi) {
@@ -654,6 +715,7 @@ function fitMirrorText() {
     }
   }
   mirrorText.style.fontSize = best + 'px';
+  mirrorText.classList.toggle('is-scrollable', mirrorText.scrollHeight > maxH + 1);
 }
 
 typeInput.addEventListener('input', () => {
@@ -680,6 +742,7 @@ function performUndo() {
   if (state.boardMode === 'write') {
     if (state.strokes.length === 0 && clearUndoBackup?.kind === 'write') {
       state.strokes = clearUndoBackup.data;
+      if (clearUndoBackup.srcAspect) state.srcAspect = clearUndoBackup.srcAspect;
       clearUndoBackup = null;
     } else if (state.strokes.length > 0) {
       state.strokes.pop();
@@ -704,17 +767,16 @@ el('clearBtn').onclick = () => {
   const t = messages[currentLang()];
   if (state.mainMode === 'calc') {
     calcClearAll();
-    showToast(t.cleared);
     return;
   }
   if (state.boardMode === 'write') {
     if (state.strokes.length > 0) {
-      clearUndoBackup = { kind: 'write', data: state.strokes.slice() };
+      clearUndoBackup = { kind: 'write', data: state.strokes.slice(), srcAspect: state.srcAspect };
       state.strokes = [];
       renderCanvases();
       updateUndoButton();
       persistState(true);
-      showToast(t.cleared);
+      showToast(t.cleared, { onUndo: performUndo });
     }
     return;
   }
@@ -725,7 +787,7 @@ el('clearBtn').onclick = () => {
     fitMirrorText();
     updateUndoButton();
     persistState(true);
-    showToast(t.cleared);
+    showToast(t.cleared, { onUndo: performUndo });
   }
 };
 
@@ -773,12 +835,29 @@ function compute(a, b, op) {
   }
 }
 
+function pushCalcUndo() {
+  calcHistory.push({ ...calc });
+  if (calcHistory.length > 30) calcHistory.shift();
+}
+
+function updateCalcUndoBtn() {
+  const btn = el('calcUndoBtn');
+  if (btn) btn.disabled = calcHistory.length === 0;
+}
+
+function calcUndo() {
+  if (!calcHistory.length) return;
+  calc = calcHistory.pop();
+  renderCalc();
+}
+
 function renderCalc() {
   const shown = formatNumberStr(calc.entry);
   el('calcValue').textContent = shown;
   el('mirrorCalcValue').textContent = shown;
   el('calcExpr').textContent = calc.expr;
   el('mirrorCalcExpr').textContent = calc.expr;
+  updateCalcUndoBtn();
 }
 
 function calcDigit(d) {
@@ -822,6 +901,14 @@ function calcBack() {
 }
 
 function calcClearAll() {
+  const hasVal = calc.entry !== '0' || calc.acc !== null || calc.op !== null || calc.expr !== '' || calc.error;
+  if (hasVal) {
+    pushCalcUndo();
+    calc = { entry: '0', acc: null, op: null, expr: '', resetNext: false, error: false };
+    renderCalc();
+    showToast(messages[currentLang()].cleared, { onUndo: calcUndo });
+    return;
+  }
   calc = { entry: '0', acc: null, op: null, expr: '', resetNext: false, error: false };
   renderCalc();
 }
@@ -831,6 +918,7 @@ function calcOp(op) {
     calcClearAll();
     return;
   }
+  pushCalcUndo();
   const current = Number(calc.entry);
   if (calc.acc !== null && calc.op && !calc.resetNext) {
     const res = compute(calc.acc, current, calc.op);
@@ -856,6 +944,7 @@ function calcOp(op) {
 
 function calcEquals() {
   if (calc.error || calc.acc === null || !calc.op) return;
+  pushCalcUndo();
   const b = Number(calc.entry);
   const res = compute(calc.acc, b, calc.op);
   const leftStr = formatNumberStr(numberToEntry(calc.acc));
@@ -876,8 +965,11 @@ function calcEquals() {
 
 function calcPercent() {
   if (calc.error) return;
+  pushCalcUndo();
   const n = Number(calc.entry);
-  const res = cleanNumber(n / 100);
+  const res = (calc.acc !== null && (calc.op === '+' || calc.op === '−'))
+    ? cleanNumber(calc.acc * (n / 100))
+    : cleanNumber(n / 100);
   calc.entry = numberToEntry(res);
   calc.resetNext = true;
   renderCalc();
@@ -885,7 +977,21 @@ function calcPercent() {
 
 function applyBargainFactor(label, fn) {
   if (calc.error) return;
-  const orig = Number(calc.entry);
+  pushCalcUndo();
+  let orig = Number(calc.entry);
+  if (calc.acc !== null && calc.op && !calc.resetNext) {
+    const settled = compute(calc.acc, orig, calc.op);
+    if (settled === null) {
+      calc.entry = '—';
+      calc.expr = '';
+      calc.acc = null;
+      calc.op = null;
+      calc.error = true;
+      renderCalc();
+      return;
+    }
+    orig = settled;
+  }
   if (!Number.isFinite(orig)) return;
   const next = cleanNumber(fn(orig));
   if (next === null) return;
@@ -917,6 +1023,7 @@ el('disc10').onclick = () => applyBargainFactor('−10%', n => n * 0.9);
 el('disc20').onclick = () => applyBargainFactor('−20%', n => n * 0.8);
 el('disc30').onclick = () => applyBargainFactor('−30%', n => n * 0.7);
 el('halfBtn').onclick = () => applyBargainFactor('÷2', n => n / 2);
+if (el('calcUndoBtn')) el('calcUndoBtn').onclick = calcUndo;
 
 // Update guard for site.js (do not auto-reload while user has written notes or nonzero calc)
 function hasActiveContent() {
