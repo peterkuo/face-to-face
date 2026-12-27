@@ -59,3 +59,5 @@ node tools/preview.mjs
 
 ## 已知限制與下一步
 - 轉正（移除 `Beta` 標記）前，須依 `webapp-kit/docs/PERSONA-QA.md` 補跑 5 角色黑盒假人驗貨並完成實機確認。
+
+- 2026-12-27 (v003): 依 R105/R154 補齊 `[hidden] { display: none !important; }` / `#toast:not(:popover-open):not(.show)` 防護，`stability-lint` 0 錯誤與 `stability-smoke` 8/8 通過。
